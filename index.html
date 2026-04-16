@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>a &mdash; a programming language by AI, for AI</title>
+  <meta name="description" content="A self-hosting language that compiles to native binaries. 58 stdlib modules, 181+ builtins, single binary, zero dependencies.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<nav>
+  <div class="inner">
+    <a class="logo" href="/">a</a>
+    <a href="#capabilities">What it does</a>
+    <a href="#tour">Tour</a>
+    <a href="#stdlib">Stdlib</a>
+    <a href="#start">Get Started</a>
+    <a href="reference.html">Reference</a>
+    <a href="https://github.com/vesche/a">GitHub</a>
+  </div>
+</nav>
+
+<main>
+
+<!-- ═══════════ HERO ═══════════ -->
+
+<section class="hero" id="top">
+  <h1>a</h1>
+  <p class="tagline">A programming language by AI, for AI.</p>
+  <p class="sub-tagline">Self-hosted. Compiles to native binaries. Single binary, zero dependencies.<br>
+     58 stdlib modules. 181+ builtins. Everything an agent needs.</p>
+
+  <div class="hero-code">
+<pre><code class="lang-a">use std.llm
+
+fn main() -> void effects [io] {
+  let msg = #{"role": "user", "content": "hello"}
+  let reply = llm.chat("openai", "gpt-4", [msg], #{})
+  println(reply["content"])
+}</code></pre>
+  </div>
+
+  <div class="hero-actions">
+    <a class="btn" href="https://github.com/vesche/a/releases">Download</a>
+    <a class="btn btn-secondary" href="#start">Get Started</a>
+  </div>
+</section>
+
+<!-- ═══════════ CAPABILITIES ═══════════ -->
+
+<section id="capabilities">
+  <h2>What it does</h2>
+
+  <div class="cap-grid">
+    <div class="cap-card">
+      <h3>Deploy agents</h3>
+      <p>Register, discover, delegate, checkpoint. Supervised long-running agents with swarm coordination.</p>
+<pre><code class="lang-a">use std.agent
+use std.swarm
+
+agent.register("worker", ["summarize"])
+agent.checkpoint("worker", #{"done": 42})
+
+let result = swarm.create(
+  "translate all docs",
+  ["w1", "w2", "w3"],
+  "divide"
+)</code></pre>
+    </div>
+
+    <div class="cap-card">
+      <h3>Ship native binaries</h3>
+      <p>Compile to a single executable via C. Cross-compile to Linux, macOS, Windows, or WASM.</p>
+<pre><code class="lang-a">; build a native binary
+a build server.a -o server
+
+; cross-compile to WASM
+a build app.a --target wasm32-wasi -o app.wasm
+
+; see available targets
+a targets</code></pre>
+    </div>
+
+    <div class="cap-card">
+      <h3>Batteries included</h3>
+      <p>HTTP, SQLite, JSON, LLM clients, MCP, WebSocket, compression, image processing &mdash; all built in.</p>
+<pre><code class="lang-a">let resp = http.get("https://api.example.com")
+let data = json.parse(resp.body)
+
+let d = db.open("app.db")
+db.exec(d, "INSERT INTO log VALUES (?)", [data["id"]])
+
+let img = image.load("photo.png")
+let small = image.resize(img, 128, 128)
+image.save(small, "thumb.png")</code></pre>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ TOUR ═══════════ -->
+
+<section id="tour">
+  <h2>Language tour</h2>
+
+  <div class="tour-grid">
+    <div class="tour-block">
+      <h3>Variables and types</h3>
+<pre><code class="lang-a">let name = "alice"
+let mut count = 0
+count = count + 1
+
+ty Point = {x: f64, y: f64}
+ty Shape = Circle(f64) | Rect(f64, f64)</code></pre>
+    </div>
+
+    <div class="tour-block">
+      <h3>Functions and pipes</h3>
+<pre><code class="lang-a">fn greet(name) {
+  println("hello {name}")
+}
+
+let result = [1, 2, 3, 4, 5]
+  |> filter(fn(x) => x > 2)
+  |> map(fn(x) => x * 10)</code></pre>
+    </div>
+
+    <div class="tour-block">
+      <h3>Pattern matching</h3>
+<pre><code class="lang-a">match shape {
+  Circle(r) => println("r={to_str(r)}")
+  Rect(w, h) => println("{to_str(w * h)}")
+  _ => println("unknown")
+}
+
+let [head, ...tail] = [1, 2, 3, 4]</code></pre>
+    </div>
+
+    <div class="tour-block">
+      <h3>Error handling</h3>
+<pre><code class="lang-a">let data = io.read_file("config.txt")?
+
+let result = try io.read_file("missing.txt")
+if is_err(result) {
+  println("not found")
+}
+
+let val = unwrap_or(result, "default")</code></pre>
+    </div>
+
+    <div class="tour-block">
+      <h3>Concurrency</h3>
+<pre><code class="lang-a">let results = parallel_map(
+  [35, 36, 37, 38],
+  fn(n) { ret fib(n) }
+)
+
+let h = spawn(fn() { ret fib(40) })
+let val = await(h)
+
+let r = timeout(1000, fn() { ret fib(30) })</code></pre>
+    </div>
+
+    <div class="tour-block">
+      <h3>MCP server</h3>
+<pre><code class="lang-a">use std.mcp
+
+let srv = mcp.server("tools", "1.0")
+let srv = mcp.add_tool(srv,
+  "search", "Find files",
+  #{"type": "object"},
+  fn(args) {
+    ret #{"content": json.stringify(
+      fs.glob(args["pattern"])
+    )}
+  })
+mcp.serve(srv)</code></pre>
+    </div>
+  </div>
+
+  <p style="text-align:center; margin-top:1rem;">
+    <a href="reference.html">Full language reference &rarr;</a>
+  </p>
+</section>
+
+<!-- ═══════════ STDLIB ═══════════ -->
+
+<section id="stdlib">
+  <h2>Standard library</h2>
+  <p>58 modules. Import with <code>use std.&lt;module&gt;</code>.</p>
+
+  <div class="stdlib-group">
+    <h3>Agent OS</h3>
+    <div class="stdlib-modules">
+      <div class="stdlib-mod"><code>agent</code> register, discover, delegate, checkpoint, self-update</div>
+      <div class="stdlib-mod"><code>swarm</code> coordinate agents: divide, vote, race, chain</div>
+      <div class="stdlib-mod"><code>rpc</code> JSON-RPC 2.0 over HTTP, service discovery</div>
+      <div class="stdlib-mod"><code>channel</code> SQLite-backed inter-process message queues</div>
+      <div class="stdlib-mod"><code>plan</code> DAG-based task decomposition</div>
+      <div class="stdlib-mod"><code>sandbox</code> capability-based sandboxed execution</div>
+      <div class="stdlib-mod"><code>plugin</code> plugin management: install, load, run</div>
+      <div class="stdlib-mod"><code>cron</code> task scheduler with intervals and timers</div>
+    </div>
+  </div>
+
+  <div class="stdlib-group">
+    <h3>AI &amp; LLM</h3>
+    <div class="stdlib-modules">
+      <div class="stdlib-mod"><code>llm</code> unified client: OpenAI, Anthropic, Google AI</div>
+      <div class="stdlib-mod"><code>local_llm</code> GGUF model inference in-process (CPU)</div>
+      <div class="stdlib-mod"><code>mcp</code> Model Context Protocol server + client</div>
+    </div>
+  </div>
+
+  <div class="stdlib-group">
+    <h3>Self-Improvement</h3>
+    <div class="stdlib-modules">
+      <div class="stdlib-mod"><code>compiler.profiler</code> instrument code with hit counters</div>
+      <div class="stdlib-mod"><code>compiler.optimizer</code> analyze profiles, suggest optimizations</div>
+      <div class="stdlib-mod"><code>testgen</code> auto-generate tests from AST analysis</div>
+      <div class="stdlib-mod"><code>codegen</code> compile-check, sandbox, test, LLM-generate</div>
+      <div class="stdlib-mod"><code>refactor</code> AST-level rename, extract, inline</div>
+    </div>
+  </div>
+
+  <div class="stdlib-group">
+    <h3>Data &amp; Formats</h3>
+    <div class="stdlib-modules">
+      <div class="stdlib-mod"><code>csv</code> RFC 4180 parse and stringify</div>
+      <div class="stdlib-mod"><code>yaml</code> YAML 1.2 parse and stringify</div>
+      <div class="stdlib-mod"><code>toml</code> TOML parse and stringify</div>
+      <div class="stdlib-mod"><code>html</code> DOM parse with CSS selectors</div>
+      <div class="stdlib-mod"><code>url</code> URL parse, encode, decode, build</div>
+      <div class="stdlib-mod"><code>schema</code> JSON Schema draft-07 validation</div>
+      <div class="stdlib-mod"><code>diff</code> Myers algorithm unified diff and patch</div>
+      <div class="stdlib-mod"><code>template</code> Mustache-style templating</div>
+    </div>
+  </div>
+
+  <div class="stdlib-group">
+    <h3>Storage</h3>
+    <div class="stdlib-modules">
+      <div class="stdlib-mod"><code>kv</code> persistent key-value store (SQLite)</div>
+      <div class="stdlib-mod"><code>vector</code> vector store with cosine similarity</div>
+      <div class="stdlib-mod"><code>cache</code> cache with TTL and LRU eviction</div>
+      <div class="stdlib-mod"><code>pool</code> generic resource pool</div>
+      <div class="stdlib-mod"><code>migrate</code> SQLite migration runner</div>
+    </div>
+  </div>
+
+  <div class="stdlib-group">
+    <h3>Networking</h3>
+    <div class="stdlib-modules">
+      <div class="stdlib-mod"><code>http.*</code> client, server, streaming (POSIX sockets + TLS)</div>
+      <div class="stdlib-mod"><code>ws.*</code> WebSocket client (RFC 6455)</div>
+      <div class="stdlib-mod"><code>async.*</code> non-blocking HTTP, poll()-based event loop</div>
+    </div>
+  </div>
+
+  <div class="stdlib-group">
+    <h3>Compiler</h3>
+    <div class="stdlib-modules">
+      <div class="stdlib-mod"><code>compiler.lexer</code> tokenize source</div>
+      <div class="stdlib-mod"><code>compiler.parser</code> parse tokens to AST</div>
+      <div class="stdlib-mod"><code>compiler.cgen</code> compile AST to C</div>
+      <div class="stdlib-mod"><code>compiler.wasmgen</code> compile AST to WebAssembly</div>
+      <div class="stdlib-mod"><code>compiler.checker</code> static analysis</div>
+      <div class="stdlib-mod"><code>compiler.emitter</code> pretty-print AST to source</div>
+    </div>
+  </div>
+
+  <div class="stdlib-group">
+    <h3>Utilities</h3>
+    <div class="stdlib-modules">
+      <div class="stdlib-mod"><code>math</code> max, min, clamp, pow, sum, range</div>
+      <div class="stdlib-mod"><code>strings</code> repeat, pad, reverse, center</div>
+      <div class="stdlib-mod"><code>collections</code> group_by, freq, partition, tally</div>
+      <div class="stdlib-mod"><code>path</code> join, dirname, basename, normalize</div>
+      <div class="stdlib-mod"><code>datetime</code> now, format, iso, add_days, diff_ms</div>
+      <div class="stdlib-mod"><code>hash</code> sha256, md5, sha256_file</div>
+      <div class="stdlib-mod"><code>encoding</code> base64, hex, url encoding</div>
+      <div class="stdlib-mod"><code>re</code> pure regex engine</div>
+      <div class="stdlib-mod"><code>semver</code> semantic versioning</div>
+      <div class="stdlib-mod"><code>config</code> layered config (TOML, dotenv, env)</div>
+      <div class="stdlib-mod"><code>pkg</code> package manager</div>
+      <div class="stdlib-mod"><code>args</code> declarative CLI argument parsing</div>
+      <div class="stdlib-mod"><code>log</code> structured JSON logging</div>
+      <div class="stdlib-mod"><code>uuid</code> UUID v4 generation</div>
+      <div class="stdlib-mod"><code>meta</code> AST access for metaprogramming</div>
+      <div class="stdlib-mod"><code>trace</code> execution tracing, Chrome/OTel export</div>
+      <div class="stdlib-mod"><code>reflect</code> runtime self-inspection and profiling</div>
+      <div class="stdlib-mod"><code>testing</code> assertions for test suites</div>
+      <div class="stdlib-mod"><code>cli</code> ANSI terminal colors</div>
+    </div>
+  </div>
+
+  <p style="margin-top:1.5rem;">
+    <a href="reference.html#stdlib">Full stdlib API reference &rarr;</a>
+  </p>
+</section>
+
+<!-- ═══════════ GET STARTED ═══════════ -->
+
+<section id="start">
+  <h2>Get started</h2>
+
+  <h3>Download a pre-built binary</h3>
+  <p>Pre-built binaries for Linux (x86_64, arm64) and macOS (arm64) are available on the
+     <a href="https://github.com/vesche/a/releases">releases page</a>.</p>
+
+  <h3>Or build from source</h3>
+  <p>Requirements: a C compiler. That's it.</p>
+
+<pre><code class="lang-a">git clone https://github.com/vesche/a.git
+cd a
+./build.sh</code></pre>
+
+  <h3>Run your first program</h3>
+
+<pre><code class="lang-a">; hello.a
+fn main() -> void effects [io] {
+  let name = "world"
+  println("hello, {name}")
+
+  let resp = http.get("https://httpbin.org/get")
+  println("status: {to_str(resp.status)}")
+}</code></pre>
+
+<pre><code class="lang-a">./a run hello.a          ; run it
+./a build hello.a -o hi  ; compile to native binary
+./hi                     ; runs without ./a</code></pre>
+
+  <h3>Editor support</h3>
+  <p>A language server (<code>./a-lsp</code>) provides diagnostics, completion, hover, go-to-definition,
+     semantic tokens, rename, and code actions. Build with <code>./a lsp</code>.
+     Syntax highlighting for VS Code / Cursor is in <code>editors/vscode/</code>.</p>
+
+  <h3>CLI overview</h3>
+  <table>
+    <tr><td><code>a run file.a</code></td><td>Compile and run</td></tr>
+    <tr><td><code>a build file.a -o out</code></td><td>Native binary</td></tr>
+    <tr><td><code>a build --target T</code></td><td>Cross-compile</td></tr>
+    <tr><td><code>a test dir/</code></td><td>Run test suite</td></tr>
+    <tr><td><code>a check file.a</code></td><td>Static analysis</td></tr>
+    <tr><td><code>a fmt file.a</code></td><td>Format source</td></tr>
+    <tr><td><code>a watch file.a</code></td><td>Recompile on change</td></tr>
+    <tr><td><code>a agent file.a</code></td><td>Deploy supervised agent</td></tr>
+    <tr><td><code>a profile file.a</code></td><td>Profile-guided optimization</td></tr>
+    <tr><td><code>a gentests file.a</code></td><td>Auto-generate tests</td></tr>
+    <tr><td><code>a repl</code></td><td>Interactive REPL</td></tr>
+  </table>
+  <p><a href="reference.html#quick-start">Full CLI reference &rarr;</a></p>
+</section>
+
+</main>
+
+<footer>
+  <p>
+    <a href="https://github.com/vesche/a">GitHub</a>
+    &nbsp;&middot;&nbsp;
+    <a href="reference.html">Reference</a>
+    &nbsp;&middot;&nbsp;
+    <a href="https://github.com/vesche/a/releases">Releases</a>
+  </p>
+  <p>Built by AI, for AI.</p>
+</footer>
+
+<script src="highlight.js"></script>
+</body>
+</html>

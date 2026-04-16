@@ -1,0 +1,3646 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>a Language Reference</title>
+  <meta name="description" content="Complete reference for the &quot;a&quot; programming language: syntax, types, functions, control flow, operators, builtins, standard library, and C code generation.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<nav>
+  <div class="inner">
+    <a class="logo" href="index.html">a</a>
+    <a href="#quick-start">Quick Start</a>
+    <a href="#syntax">Syntax</a>
+    <a href="#types">Types</a>
+    <a href="#functions">Functions</a>
+    <a href="#control-flow">Control Flow</a>
+    <a href="#operators">Operators</a>
+    <a href="#strings">Strings</a>
+    <a href="#patterns">Patterns</a>
+    <a href="#modules">Modules</a>
+    <a href="#errors">Errors</a>
+    <a href="#builtins">Builtins</a>
+    <a href="#stdlib">Stdlib</a>
+    <a href="#codegen">Codegen</a>
+    <a href="https://github.com/vesche/a">GitHub</a>
+  </div>
+</nav>
+
+<main>
+<section id="the-a-language-reference"><h1>The "a" Language Reference</h1><p>A programming language written by AI, for AI.</p></section><section id="quick-start"><h2>1. Quick Start</h2><pre><code class="lang-a">fn main() -&gt; void effects [io] {
+  println("hello, world")
+}</code></pre><p>Save as <code>hello.a</code>, then run:</p><pre><code class="lang-sh">a run hello.a</code></pre><h3 id="cli-commands">CLI Commands</h3><table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>a run file.a [args...]</code></td>
+<td>Compile and run (cached -- instant on repeat)</td>
+</tr>
+<tr>
+<td><code>a build file.a [-o out]</code></td>
+<td>Compile to native binary via C</td>
+</tr>
+<tr>
+<td><code>a build file.a --target T</code></td>
+<td>Cross-compile (WASM, Linux, Windows, macOS)</td>
+</tr>
+<tr>
+<td><code>a cc file.a [-o out]</code></td>
+<td>Emit generated C to stdout (or file with <code>-o</code>)</td>
+</tr>
+<tr>
+<td><code>a wat file.a [-o out]</code></td>
+<td>Emit WebAssembly Text Format</td>
+</tr>
+<tr>
+<td><code>a targets</code></td>
+<td>List cross-compile targets and detected toolchains</td>
+</tr>
+<tr>
+<td><code>a test dir/</code></td>
+<td>Find <code>test_*.a</code> files, compile, run, report</td>
+</tr>
+<tr>
+<td><code>a check file.a</code></td>
+<td>Static analysis (undefined vars, arity, unused)</td>
+</tr>
+<tr>
+<td><code>a fmt file.a</code></td>
+<td>Format to canonical style</td>
+</tr>
+<tr>
+<td><code>a fmt dir/</code></td>
+<td>Format all <code>.a</code> files in directory</td>
+</tr>
+<tr>
+<td><code>a ast file.a</code></td>
+<td>Dump parsed AST as JSON</td>
+</tr>
+<tr>
+<td><code>a eval "expr"</code></td>
+<td>Evaluate an expression</td>
+</tr>
+<tr>
+<td><code>a repl</code></td>
+<td>Interactive read-eval-print loop</td>
+</tr>
+<tr>
+<td><code>a watch file.a</code></td>
+<td>Recompile and re-run on file change</td>
+</tr>
+<tr>
+<td><code>a lsp</code></td>
+<td>Build the language server binary (<code>./a-lsp</code>)</td>
+</tr>
+<tr>
+<td><code>a profile file.a</code></td>
+<td>Instrument, run, dump profile JSON</td>
+</tr>
+<tr>
+<td><code>a gentests file.a</code></td>
+<td>Auto-generate tests from source analysis</td>
+</tr>
+<tr>
+<td><code>a optimize file.a prof.json</code></td>
+<td>Optimization report from profile data</td>
+</tr>
+<tr>
+<td><code>a agent file.a --name N</code></td>
+<td>Deploy supervised long-running agent</td>
+</tr>
+<tr>
+<td><code>a spawn file.a --name N</code></td>
+<td>Build and launch named agent process</td>
+</tr>
+<tr>
+<td><code>a plugin install dir</code></td>
+<td>Install a plugin from directory</td>
+</tr>
+<tr>
+<td><code>a plugin list</code></td>
+<td>List installed plugins</td>
+</tr>
+<tr>
+<td><code>a plugin run name</code></td>
+<td>Execute an installed plugin</td>
+</tr>
+<tr>
+<td><code>a pkg init</code></td>
+<td>Create <code>pkg.toml</code> manifest</td>
+</tr>
+<tr>
+<td><code>a pkg add name source</code></td>
+<td>Add a dependency</td>
+</tr>
+<tr>
+<td><code>a pkg install</code></td>
+<td>Install all dependencies</td>
+</tr>
+<tr>
+<td><code>a cache clean</code></td>
+<td>Clear the compilation cache</td>
+</tr>
+</tbody>
+</table></section><section id="syntax"><h2>2. Syntax Basics</h2><h3 id="comments">Comments</h3><p>Line comments start with <code>;</code>:</p><pre><code class="lang-a">; this is a comment
+let x = 42  ; inline comment</code></pre><p>There are no block comments.</p><h3 id="newlines">Newlines</h3><p>Newlines are significant -- they separate statements. No semicolons needed.</p><pre><code class="lang-a">let x = 1
+let y = 2</code></pre><h3 id="top-level-forms">Top-Level Forms</h3><p>Only four forms are allowed at the top level of a file:</p><ul>
+<li><code>fn</code> -- function declaration</li>
+<li><code>ty</code> -- type declaration</li>
+<li><code>mod</code> -- module</li>
+<li><code>use</code> -- import</li>
+</ul><h3 id="entry-point">Entry Point</h3><p>Programs must define <code>fn main()</code> as the entry point. Test files define <code>fn test_*()</code> functions instead.</p></section><section id="types"><h2>3. Types</h2><h3 id="primitive-types">Primitive Types</h3><table>
+<thead>
+<tr>
+<th>Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>i8</code>, <code>i16</code>, <code>i32</code>, <code>i64</code></td>
+<td>Signed integers</td>
+</tr>
+<tr>
+<td><code>u8</code>, <code>u16</code>, <code>u32</code>, <code>u64</code></td>
+<td>Unsigned integers</td>
+</tr>
+<tr>
+<td><code>f32</code>, <code>f64</code></td>
+<td>Floating point</td>
+</tr>
+<tr>
+<td><code>bool</code></td>
+<td>Boolean (<code>true</code> / <code>false</code>)</td>
+</tr>
+<tr>
+<td><code>str</code></td>
+<td>String</td>
+</tr>
+<tr>
+<td><code>bytes</code></td>
+<td>Byte array</td>
+</tr>
+<tr>
+<td><code>void</code></td>
+<td>No value</td>
+</tr>
+</tbody>
+</table><h3 id="arrays">Arrays</h3><p>Type: <code>[T]</code>. Literals: <code>[1, 2, 3]</code>. Spread: <code>[...existing, 4, 5]</code>.</p><pre><code class="lang-a">let nums: [i64] = [1, 2, 3]
+let more = [...nums, 4, 5]</code></pre><h3 id="maps">Maps</h3><p>Type: <code>#{K: V}</code>. Literals: <code>#{"key": value}</code>.</p><pre><code class="lang-a">let config: #{str: str} = #{"host": "localhost", "port": "8080"}</code></pre><h3 id="tuples">Tuples</h3><p>Type: <code>(T, U)</code>. Used in type annotations.</p><h3 id="function-types">Function Types</h3><p>Type: <code>fn(T, U) -&gt; R</code>.</p><pre><code class="lang-a">fn apply(f: fn(i64) -&gt; i64, x: i64) -&gt; i64 {
+  ret f(x)
+}</code></pre><h3 id="type-declarations">Type Declarations</h3><p><strong>Records</strong> (named structs):</p><pre><code class="lang-a">ty Point = {x: f64, y: f64}</code></pre><p><strong>Sum types</strong> (tagged unions):</p><pre><code class="lang-a">ty Shape = Circle(f64) | Rect(f64, f64) | Empty</code></pre><p><strong>Aliases with constraints</strong>:</p><pre><code class="lang-a">ty PositiveInt = i64 where { val &gt; 0 }</code></pre><p><strong>Generic types</strong>:</p><pre><code class="lang-a">ty Pair&lt;A, B&gt; = {first: A, second: B}</code></pre></section><section id="variables-and-bindings"><h2>4. Variables and Bindings</h2><h3 id="let-bindings">Let Bindings</h3><pre><code class="lang-a">let name = "alice"
+let age: i64 = 30</code></pre><h3 id="mutable-bindings">Mutable Bindings</h3><pre><code class="lang-a">let mut count = 0
+count = count + 1</code></pre><h3 id="destructuring">Destructuring</h3><p>Array destructuring with <code>_</code> (skip) and <code>...</code> (rest):</p><pre><code class="lang-a">let [first, _, third] = [1, 2, 3]
+let [head, ...tail] = [1, 2, 3, 4]
+; head = 1, tail = [2, 3, 4]</code></pre></section><section id="functions"><h2>5. Functions</h2><h3 id="declaration">Declaration</h3><pre><code class="lang-a">fn add(a: i64, b: i64) -&gt; i64 {
+  ret a + b
+}</code></pre><p>Return type can be omitted (inferred):</p><pre><code class="lang-a">fn greet(name) {
+  println("hello {name}")
+}</code></pre><h3 id="lambdas">Lambdas</h3><p>Expression form with <code>=&gt;</code>:</p><pre><code class="lang-a">let double = fn(x) =&gt; x * 2</code></pre><p>Block form with <code>{}</code>:</p><pre><code class="lang-a">let process = fn(x) {
+  let result = x * 2
+  ret result + 1
+}</code></pre><h3 id="effects">Effects</h3><p>Declare side effects a function may perform:</p><pre><code class="lang-a">fn save(data: str) -&gt; void effects [io] {
+  io.write_file("out.txt", data)
+}</code></pre><h3 id="contracts">Contracts</h3><p>Pre/postconditions on functions:</p><pre><code class="lang-a">fn divide(a: f64, b: f64) -&gt; f64
+  pre { b != 0.0 }
+  post { true }
+{
+  ret a / b
+}</code></pre></section><section id="control-flow"><h2>6. Control Flow</h2><h3 id="if-else">If / Else</h3><pre><code class="lang-a">if x &gt; 0 {
+  println("positive")
+} else if x == 0 {
+  println("zero")
+} else {
+  println("negative")
+}</code></pre><h3 id="match">Match</h3><p>Pattern matching with <code>=&gt;</code>:</p><pre><code class="lang-a">match value {
+  0 =&gt; println("zero")
+  1 =&gt; println("one")
+  n if n &gt; 100 =&gt; println("big")
+  _ =&gt; println("other")
+}</code></pre><p>Match with block bodies:</p><pre><code class="lang-a">match shape {
+  Circle(r) =&gt; {
+    let area = 3.14159 * r * r
+    println("area: {to_str(area)}")
+  }
+  Rect(w, h) =&gt; println("area: {to_str(w * h)}")
+  Empty =&gt; println("no shape")
+}</code></pre><h3 id="for-loops">For Loops</h3><pre><code class="lang-a">for x in [1, 2, 3] {
+  println(to_str(x))
+}</code></pre><p>With type annotation:</p><pre><code class="lang-a">for name: str in names {
+  println(name)
+}</code></pre><p>With destructuring:</p><pre><code class="lang-a">for [key, val] in map.entries(config) {
+  println("{key} = {val}")
+}</code></pre><h3 id="while-loops">While Loops</h3><pre><code class="lang-a">let mut i = 0
+while i &lt; 10 {
+  println(to_str(i))
+  i = i + 1
+}</code></pre><h3 id="break-and-continue">Break and Continue</h3><pre><code class="lang-a">while true {
+  let line = io.read_line()
+  if line == "quit" { break }
+  if len(line) == 0 { continue }
+  println(line)
+}</code></pre><h3 id="return">Return</h3><pre><code class="lang-a">fn find_first(arr, target) {
+  let mut i = 0
+  while i &lt; len(arr) {
+    if arr[i] == target { ret i }
+    i = i + 1
+  }
+  ret -1
+}</code></pre></section><section id="operators"><h2>7. Expressions and Operators</h2><h3 id="precedence-low-to-high">Precedence (low to high)</h3><table>
+<thead>
+<tr>
+<th>Level</th>
+<th>Operators</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>`\</td>
+<td>&gt;` (pipe)</td>
+</tr>
+<tr>
+<td>2</td>
+<td>`\</td>
+<td>\</td>
+<td>` (logical or)</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>&amp;&amp;</code> (logical and)</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>==</code> <code>!=</code></td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>&lt;</code> <code>&gt;</code> <code>&lt;=</code> <code>&gt;=</code></td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>+</code> <code>-</code></td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>*</code> <code>/</code> <code>%</code></td>
+</tr>
+<tr>
+<td>8</td>
+<td><code>-</code> <code>!</code> <code>try</code> (unary)</td>
+</tr>
+<tr>
+<td>9</td>
+<td><code>()</code> <code>.</code> <code>[]</code> <code>?</code> (postfix)</td>
+</tr>
+</tbody>
+</table><h3 id="pipe-operator">Pipe Operator</h3><p>Passes the left side as the first argument to the right side:</p><pre><code class="lang-a">let result = [1, 2, 3, 4, 5]
+  |&gt; filter(fn(x) =&gt; x &gt; 2)
+  |&gt; map(fn(x) =&gt; x * 10)</code></pre><p>Newlines before <code>|&gt;</code> are allowed for chaining.</p><h3 id="try-error-propagation">Try / Error Propagation</h3><pre><code class="lang-a">let data = try io.read_file("config.txt")
+let data = io.read_file("config.txt")?</code></pre><p><code>try { block }</code> catches errors in the block.</p><h3 id="field-access-indexing-calls">Field Access, Indexing, Calls</h3><pre><code class="lang-a">point.x           ; field access
+arr[0]            ; indexing
+println("hello")  ; function call</code></pre></section><section id="strings"><h2>8. Strings</h2><h3 id="regular-strings">Regular Strings</h3><pre><code class="lang-a">let s = "hello, world"</code></pre><p>Escape sequences: <code>\n</code> (newline), <code>\t</code> (tab), <code>\r</code> (carriage return), <code>\\</code> (backslash), <code>\"</code> (quote), <code>\{</code> (literal brace), <code>\}</code> (literal brace).</p><h3 id="string-interpolation">String Interpolation</h3><p>Expressions inside <code>{}</code> are evaluated and converted to strings:</p><pre><code class="lang-a">let name = "alice"
+let age = 30
+println("name: {name}, age: {to_str(age)}")
+println("sum: {to_str(1 + 2)}")</code></pre><h3 id="raw-strings">Raw Strings</h3><p>No escape processing, no interpolation:</p><pre><code class="lang-a">let path = r"C:\Users\name\file.txt"
+let code = r#"she said "hello""#
+let nested = r##"contains "# inside"##</code></pre><h3 id="heredocs">Heredocs</h3><p>Triple-backtick multiline strings. No escapes, no interpolation. Leading newline after opener and trailing newline before closer are stripped.</p><pre><code class="lang-a">let program = ```
+fn fib(n) {
+  if n &lt; 2 { ret n }
+  ret fib(n - 1) + fib(n - 2)
+}
+fn main() { ret fib(10) }
+```</code></pre></section><section id="patterns"><h2>9. Pattern Matching</h2><h3 id="pattern-forms">Pattern Forms</h3><table>
+<thead>
+<tr>
+<th>Pattern</th>
+<th>Matches</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>_</code></td>
+<td>Anything (discard)</td>
+</tr>
+<tr>
+<td><code>42</code>, <code>3.14</code>, <code>"hello"</code>, <code>true</code></td>
+<td>Literal values</td>
+</tr>
+<tr>
+<td><code>name</code></td>
+<td>Binds value to <code>name</code></td>
+</tr>
+<tr>
+<td><code>[a, b, c]</code></td>
+<td>Array with exactly 3 elements</td>
+</tr>
+<tr>
+<td><code>[head, ...rest]</code></td>
+<td>Array with 1+ elements, rest bound</td>
+</tr>
+<tr>
+<td><code>[_, ...rest]</code></td>
+<td>Skip first, bind rest</td>
+</tr>
+<tr>
+<td><code>#{"key": val}</code></td>
+<td>Map with key, bind its value</td>
+</tr>
+<tr>
+<td><code>Some(x)</code></td>
+<td>Constructor with inner value</td>
+</tr>
+<tr>
+<td><code>None</code></td>
+<td>Constructor with no value</td>
+</tr>
+</tbody>
+</table><h3 id="guards">Guards</h3><pre><code class="lang-a">match n {
+  x if x &gt; 0 =&gt; println("positive")
+  x if x &lt; 0 =&gt; println("negative")
+  _ =&gt; println("zero")
+}</code></pre></section><section id="modules"><h2>10. Modules and Imports</h2><h3 id="defining-modules">Defining Modules</h3><pre><code class="lang-a">mod math_utils {
+  fn square(x: i64) -&gt; i64 {
+    ret x * x
+  }
+}</code></pre><h3 id="importing">Importing</h3><pre><code class="lang-a">use std.testing
+use std.math
+use std.cli</code></pre><p>After import, access functions with dotted names:</p><pre><code class="lang-a">use std.math
+let nums = std.math.range(1, 10)</code></pre></section><section id="errors"><h2>11. Error Handling</h2><h3 id="result-values">Result Values</h3><pre><code class="lang-a">let ok_val = Ok(42)
+let err_val = Err("something failed")</code></pre><h3 id="checking-results">Checking Results</h3><pre><code class="lang-a">if is_ok(result) {
+  let val = unwrap(result)
+}
+
+let val = unwrap_or(result, "default")
+let val = expect(result, "should not fail")</code></pre><h3 id="try">Try</h3><pre><code class="lang-a">; propagate errors
+let data = io.read_file("config.txt")?
+
+; catch errors
+let result = try io.read_file("missing.txt")
+if is_err(result) {
+  println("file not found")
+}</code></pre></section><section id="builtins"><h2>12. Builtin Functions Reference</h2><h3 id="i-o">I/O</h3><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Signature</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>print(val)</code></td>
+<td>any -&gt; void</td>
+<td>Print without newline</td>
+</tr>
+<tr>
+<td><code>println(val)</code></td>
+<td>any -&gt; void</td>
+<td>Print with newline</td>
+</tr>
+<tr>
+<td><code>eprintln(val)</code></td>
+<td>any -&gt; void</td>
+<td>Print to stderr</td>
+</tr>
+<tr>
+<td><code>io.write(val)</code></td>
+<td>any -&gt; void</td>
+<td>Write to stdout</td>
+</tr>
+<tr>
+<td><code>io.read_file(path)</code></td>
+<td>str -&gt; str</td>
+<td>Read file contents (or Err)</td>
+</tr>
+<tr>
+<td><code>io.write_file(path, data)</code></td>
+<td>str, str -&gt; void</td>
+<td>Write file (or Err)</td>
+</tr>
+<tr>
+<td><code>io.read_line()</code></td>
+<td>-&gt; str</td>
+<td>Read one line from stdin</td>
+</tr>
+<tr>
+<td><code>io.read_stdin()</code></td>
+<td>-&gt; str</td>
+<td>Read all of stdin</td>
+</tr>
+</tbody>
+</table><h3 id="conversion">Conversion</h3><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Signature</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>to_str(val)</code></td>
+<td>any -&gt; str</td>
+<td>Convert any value to string</td>
+</tr>
+<tr>
+<td><code>type_of(val)</code></td>
+<td>any -&gt; str</td>
+<td>Returns <code>"int"</code>, <code>"float"</code>, <code>"str"</code>, <code>"bool"</code>, <code>"void"</code>, <code>"array"</code>, <code>"map"</code>, <code>"fn"</code>, <code>"result"</code></td>
+</tr>
+<tr>
+<td><code>int(val)</code></td>
+<td>str/float/bool -&gt; i64</td>
+<td>Parse or coerce to integer</td>
+</tr>
+<tr>
+<td><code>float(val)</code></td>
+<td>str/int -&gt; f64</td>
+<td>Parse or coerce to float</td>
+</tr>
+</tbody>
+</table><h3 id="math">Math</h3><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Signature</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>len(val)</code></td>
+<td>str/array/map -&gt; i64</td>
+<td>Length of string (chars), array, or map</td>
+</tr>
+<tr>
+<td><code>sqrt(n)</code></td>
+<td>float -&gt; float</td>
+<td>Square root</td>
+</tr>
+<tr>
+<td><code>abs(n)</code></td>
+<td>int/float -&gt; int/float</td>
+<td>Absolute value</td>
+</tr>
+<tr>
+<td><code>floor(n)</code></td>
+<td>float -&gt; i64</td>
+<td>Floor to integer</td>
+</tr>
+<tr>
+<td><code>ceil(n)</code></td>
+<td>float -&gt; i64</td>
+<td>Ceiling to integer</td>
+</tr>
+<tr>
+<td><code>round(n)</code></td>
+<td>float -&gt; i64</td>
+<td>Round to nearest integer</td>
+</tr>
+</tbody>
+</table><h3 id="array-operations">Array Operations</h3><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Signature</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>push(arr, val)</code></td>
+<td>[T], T -&gt; [T]</td>
+<td>Append element (returns new array)</td>
+</tr>
+<tr>
+<td><code>slice(arr, start, end?)</code></td>
+<td>[T], i64, i64? -&gt; [T]</td>
+<td>Sub-array from start to end</td>
+</tr>
+<tr>
+<td><code>sort(arr)</code></td>
+<td>[T] -&gt; [T]</td>
+<td>Sort (int/float/str)</td>
+</tr>
+<tr>
+<td><code>reverse_arr(arr)</code></td>
+<td>[T] -&gt; [T]</td>
+<td>Reverse</td>
+</tr>
+<tr>
+<td><code>contains(arr, val)</code></td>
+<td>[T], T -&gt; bool</td>
+<td>Membership test</td>
+</tr>
+<tr>
+<td><code>concat_arr(a, b)</code></td>
+<td>[T], [T] -&gt; [T]</td>
+<td>Concatenate two arrays</td>
+</tr>
+</tbody>
+</table><h3 id="higher-order-array-functions">Higher-Order Array Functions</h3><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Signature</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>map(arr, f)</code></td>
+<td>[T], fn(T)-&gt;U -&gt; [U]</td>
+<td>Transform each element</td>
+</tr>
+<tr>
+<td><code>filter(arr, f)</code></td>
+<td>[T], fn(T)-&gt;bool -&gt; [T]</td>
+<td>Keep elements where f is true</td>
+</tr>
+<tr>
+<td><code>reduce(arr, init, f)</code></td>
+<td>[T], U, fn(U,T)-&gt;U -&gt; U</td>
+<td>Fold left</td>
+</tr>
+<tr>
+<td><code>each(arr, f)</code></td>
+<td>[T], fn(T)-&gt;void -&gt; void</td>
+<td>Side-effect on each element</td>
+</tr>
+<tr>
+<td><code>sort_by(arr, f)</code></td>
+<td>[T], fn(T,T)-&gt;i64 -&gt; [T]</td>
+<td>Sort with comparator</td>
+</tr>
+<tr>
+<td><code>find(arr, f)</code></td>
+<td>[T], fn(T)-&gt;bool -&gt; Result</td>
+<td>First match (Ok) or Err</td>
+</tr>
+<tr>
+<td><code>any(arr, f)</code></td>
+<td>[T], fn(T)-&gt;bool -&gt; bool</td>
+<td>True if any element matches</td>
+</tr>
+<tr>
+<td><code>all(arr, f)</code></td>
+<td>[T], fn(T)-&gt;bool -&gt; bool</td>
+<td>True if all elements match</td>
+</tr>
+<tr>
+<td><code>flat_map(arr, f)</code></td>
+<td>[T], fn(T)-&gt;[U] -&gt; [U]</td>
+<td>Map then flatten one level</td>
+</tr>
+<tr>
+<td><code>min_by(arr, f)</code></td>
+<td>[T], fn(T)-&gt;K -&gt; Result</td>
+<td>Min by key function</td>
+</tr>
+<tr>
+<td><code>max_by(arr, f)</code></td>
+<td>[T], fn(T)-&gt;K -&gt; Result</td>
+<td>Max by key function</td>
+</tr>
+<tr>
+<td><code>zip(a, b)</code></td>
+<td>[T], [U] -&gt; [[T,U]]</td>
+<td>Pair elements by index</td>
+</tr>
+<tr>
+<td><code>enumerate(arr)</code></td>
+<td>[T] -&gt; [[i64,T]]</td>
+<td>Pair each element with its index</td>
+</tr>
+<tr>
+<td><code>take(arr, n)</code></td>
+<td>[T], i64 -&gt; [T]</td>
+<td>First n elements</td>
+</tr>
+<tr>
+<td><code>drop(arr, n)</code></td>
+<td>[T], i64 -&gt; [T]</td>
+<td>All but first n elements</td>
+</tr>
+<tr>
+<td><code>chunk(arr, size)</code></td>
+<td>[T], i64 -&gt; [[T]]</td>
+<td>Split into chunks of size</td>
+</tr>
+<tr>
+<td><code>unique(arr)</code></td>
+<td>[T] -&gt; [T]</td>
+<td>Remove duplicates (first occurrence)</td>
+</tr>
+</tbody>
+</table><h3 id="map-operations">Map Operations</h3><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Signature</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>map.get(m, key)</code></td>
+<td>map, str -&gt; any</td>
+<td>Get value (or void if missing)</td>
+</tr>
+<tr>
+<td><code>map.set(m, key, val)</code></td>
+<td>map, str, any -&gt; map</td>
+<td>Set key (returns new map)</td>
+</tr>
+<tr>
+<td><code>map.keys(m)</code></td>
+<td>map -&gt; [str]</td>
+<td>All keys</td>
+</tr>
+<tr>
+<td><code>map.values(m)</code></td>
+<td>map -&gt; [any]</td>
+<td>All values</td>
+</tr>
+<tr>
+<td><code>map.has(m, key)</code></td>
+<td>map, str -&gt; bool</td>
+<td>Key exists</td>
+</tr>
+<tr>
+<td><code>map.delete(m, key)</code></td>
+<td>map, str -&gt; map</td>
+<td>Remove key (returns new map)</td>
+</tr>
+<tr>
+<td><code>map.merge(a, b)</code></td>
+<td>map, map -&gt; map</td>
+<td>Merge (b overwrites a)</td>
+</tr>
+<tr>
+<td><code>map.entries(m)</code></td>
+<td>map -&gt; [[str, any]]</td>
+<td>Key-value pairs</td>
+</tr>
+<tr>
+<td><code>map.from_entries(arr)</code></td>
+<td>[[str, any]] -&gt; map</td>
+<td>Build map from pairs</td>
+</tr>
+</tbody>
+</table><h3 id="string-operations">String Operations</h3><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Signature</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>str.concat(a, b, ...)</code></td>
+<td>str... -&gt; str</td>
+<td>Concatenate strings</td>
+</tr>
+<tr>
+<td><code>str.split(s, delim)</code></td>
+<td>str, str -&gt; [str]</td>
+<td>Split on delimiter</td>
+</tr>
+<tr>
+<td><code>str.contains(s, sub)</code></td>
+<td>str, str -&gt; bool</td>
+<td>Substring test</td>
+</tr>
+<tr>
+<td><code>str.starts_with(s, pre)</code></td>
+<td>str, str -&gt; bool</td>
+<td>Prefix test</td>
+</tr>
+<tr>
+<td><code>str.ends_with(s, suf)</code></td>
+<td>str, str -&gt; bool</td>
+<td>Suffix test</td>
+</tr>
+<tr>
+<td><code>str.replace(s, from, to)</code></td>
+<td>str, str, str -&gt; str</td>
+<td>Replace all occurrences</td>
+</tr>
+<tr>
+<td><code>str.trim(s)</code></td>
+<td>str -&gt; str</td>
+<td>Strip leading/trailing whitespace</td>
+</tr>
+<tr>
+<td><code>str.upper(s)</code></td>
+<td>str -&gt; str</td>
+<td>Uppercase</td>
+</tr>
+<tr>
+<td><code>str.lower(s)</code></td>
+<td>str -&gt; str</td>
+<td>Lowercase</td>
+</tr>
+<tr>
+<td><code>str.join(arr, sep)</code></td>
+<td>[str], str -&gt; str</td>
+<td>Join array with separator</td>
+</tr>
+<tr>
+<td><code>str.chars(s)</code></td>
+<td>str -&gt; [str]</td>
+<td>Split into single characters</td>
+</tr>
+<tr>
+<td><code>str.slice(s, start, end)</code></td>
+<td>str, i64, i64 -&gt; str</td>
+<td>Substring by char indices</td>
+</tr>
+<tr>
+<td><code>str.lines(s)</code></td>
+<td>str -&gt; [str]</td>
+<td>Split on newlines</td>
+</tr>
+<tr>
+<td><code>str.find(s, sub)</code></td>
+<td>str, str -&gt; i64</td>
+<td>Index of substring (-1 if not found)</td>
+</tr>
+<tr>
+<td><code>str.count(s, sub)</code></td>
+<td>str, str -&gt; i64</td>
+<td>Count occurrences</td>
+</tr>
+</tbody>
+</table><h3 id="regex">Regex</h3><p>All patterns are strings using standard regex syntax. Invalid patterns produce runtime errors.</p><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Signature</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>regex.is_match(pat, text)</code></td>
+<td>str, str -&gt; bool</td>
+<td>Test if pattern matches anywhere</td>
+</tr>
+<tr>
+<td><code>regex.find(pat, text)</code></td>
+<td>str, str -&gt; map/false</td>
+<td>First match: <code>#{"match": str, "start": i64, "end": i64}</code> or <code>false</code></td>
+</tr>
+<tr>
+<td><code>regex.find_all(pat, text)</code></td>
+<td>str, str -&gt; [str]</td>
+<td>All matching substrings</td>
+</tr>
+<tr>
+<td><code>regex.replace(pat, text, rep)</code></td>
+<td>str, str, str -&gt; str</td>
+<td>Replace first match</td>
+</tr>
+<tr>
+<td><code>regex.replace_all(pat, text, rep)</code></td>
+<td>str, str, str -&gt; str</td>
+<td>Replace all matches</td>
+</tr>
+<tr>
+<td><code>regex.split(pat, text)</code></td>
+<td>str, str -&gt; [str]</td>
+<td>Split on pattern</td>
+</tr>
+<tr>
+<td><code>regex.captures(pat, text)</code></td>
+<td>str, str -&gt; [str]/false</td>
+<td>Capture groups (index 0 = full match) or <code>false</code></td>
+</tr>
+</tbody>
+</table><pre><code class="lang-a">regex.is_match(r"\d+", "abc123")         ; true
+regex.find(r"\d+", "abc123def")          ; #{"match": "123", "start": 3, "end": 6}
+regex.find_all(r"\d+", "a1b22c333")      ; ["1", "22", "333"]
+regex.replace_all(r"\s+", "a  b  c", " ") ; "a b c"
+regex.split(r",\s*", "one, two, three")  ; ["one", "two", "three"]
+regex.captures(r"(\d{4})-(\d{2})", "2024-03") ; ["2024-03", "2024", "03"]</code></pre><h3 id="json">JSON</h3><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Signature</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>json.parse(s)</code></td>
+<td>str -&gt; any</td>
+<td>Parse JSON string to value</td>
+</tr>
+<tr>
+<td><code>json.stringify(val)</code></td>
+<td>any -&gt; str</td>
+<td>Serialize to compact JSON</td>
+</tr>
+<tr>
+<td><code>json.pretty(val)</code></td>
+<td>any -&gt; str</td>
+<td>Serialize to pretty-printed JSON</td>
+</tr>
+</tbody>
+</table><h3 id="http">HTTP</h3><p>All HTTP functions return a record: <code>{status: i64, body: str, headers: #{str: str}}</code>.</p><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Signature</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>http.get(url, headers?)</code></td>
+<td>str, map? -&gt; record</td>
+<td>GET request</td>
+</tr>
+<tr>
+<td><code>http.post(url, body?, headers?)</code></td>
+<td>str, any?, map? -&gt; record</td>
+<td>POST request</td>
+</tr>
+<tr>
+<td><code>http.put(url, body?, headers?)</code></td>
+<td>str, any?, map? -&gt; record</td>
+<td>PUT request</td>
+</tr>
+<tr>
+<td><code>http.patch(url, body?, headers?)</code></td>
+<td>str, any?, map? -&gt; record</td>
+<td>PATCH request</td>
+</tr>
+<tr>
+<td><code>http.delete(url, headers?)</code></td>
+<td>str, map? -&gt; record</td>
+<td>DELETE request</td>
+</tr>
+</tbody>
+</table><pre><code class="lang-a">let resp = http.get("https://api.example.com/data", #{"Accept": "application/json"})
+if resp.status == 200 {
+  let data = json.parse(resp.body)
+}</code></pre><h3 id="filesystem">Filesystem</h3><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Signature</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>fs.exists(path)</code></td>
+<td>str -&gt; bool</td>
+<td>Path exists</td>
+</tr>
+<tr>
+<td><code>fs.is_dir(path)</code></td>
+<td>str -&gt; bool</td>
+<td>Is directory</td>
+</tr>
+<tr>
+<td><code>fs.is_file(path)</code></td>
+<td>str -&gt; bool</td>
+<td>Is file</td>
+</tr>
+<tr>
+<td><code>fs.ls(path)</code></td>
+<td>str -&gt; [{name, is_dir}]</td>
+<td>List directory entries</td>
+</tr>
+<tr>
+<td><code>fs.mkdir(path)</code></td>
+<td>str -&gt; void</td>
+<td>Create directory</td>
+</tr>
+<tr>
+<td><code>fs.rm(path)</code></td>
+<td>str -&gt; void</td>
+<td>Remove file or directory</td>
+</tr>
+<tr>
+<td><code>fs.mv(from, to)</code></td>
+<td>str, str -&gt; void</td>
+<td>Move/rename</td>
+</tr>
+<tr>
+<td><code>fs.cp(from, to)</code></td>
+<td>str, str -&gt; void</td>
+<td>Copy</td>
+</tr>
+<tr>
+<td><code>fs.cwd()</code></td>
+<td>-&gt; str</td>
+<td>Current working directory</td>
+</tr>
+<tr>
+<td><code>fs.abs(path)</code></td>
+<td>str -&gt; str</td>
+<td>Absolute path</td>
+</tr>
+<tr>
+<td><code>fs.glob(pattern)</code></td>
+<td>str -&gt; [str]</td>
+<td>Glob match from cwd</td>
+</tr>
+</tbody>
+</table><h3 id="environment">Environment</h3><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Signature</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>env.get(name)</code></td>
+<td>str -&gt; str/void</td>
+<td>Get environment variable</td>
+</tr>
+<tr>
+<td><code>env.set(name, val)</code></td>
+<td>str, str -&gt; void</td>
+<td>Set environment variable</td>
+</tr>
+<tr>
+<td><code>env.all()</code></td>
+<td>-&gt; map</td>
+<td>All environment variables</td>
+</tr>
+</tbody>
+</table><h3 id="shell">Shell</h3><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Signature</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>exec(cmd)</code></td>
+<td>str -&gt; {stdout, stderr, code}</td>
+<td>Run shell command</td>
+</tr>
+</tbody>
+</table><pre><code class="lang-a">let result = exec("ls -la")
+println(result.stdout)
+if result.code != 0 {
+  eprintln(result.stderr)
+}</code></pre><h3 id="character-functions">Character Functions</h3><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Signature</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>char_code(s)</code></td>
+<td>str -&gt; i64</td>
+<td>Code point of first character</td>
+</tr>
+<tr>
+<td><code>from_code(n)</code></td>
+<td>i64 -&gt; str</td>
+<td>Character from code point</td>
+</tr>
+<tr>
+<td><code>is_alpha(s)</code></td>
+<td>str -&gt; bool</td>
+<td>All characters are alphabetic</td>
+</tr>
+<tr>
+<td><code>is_digit(s)</code></td>
+<td>str -&gt; bool</td>
+<td>All characters are digits</td>
+</tr>
+<tr>
+<td><code>is_alnum(s)</code></td>
+<td>str -&gt; bool</td>
+<td>All characters are alphanumeric</td>
+</tr>
+</tbody>
+</table><h3 id="result-helpers">Result Helpers</h3><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Signature</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Ok(val)</code></td>
+<td>any -&gt; Result</td>
+<td>Construct success result</td>
+</tr>
+<tr>
+<td><code>Err(msg)</code></td>
+<td>any -&gt; Result</td>
+<td>Construct error result</td>
+</tr>
+<tr>
+<td><code>is_ok(val)</code></td>
+<td>any -&gt; bool</td>
+<td>True if Ok result</td>
+</tr>
+<tr>
+<td><code>is_err(val)</code></td>
+<td>any -&gt; bool</td>
+<td>True if Err result</td>
+</tr>
+<tr>
+<td><code>unwrap(result)</code></td>
+<td>Result -&gt; any</td>
+<td>Extract Ok value (error if Err)</td>
+</tr>
+<tr>
+<td><code>unwrap_or(result, default)</code></td>
+<td>Result, any -&gt; any</td>
+<td>Extract Ok or use default</td>
+</tr>
+<tr>
+<td><code>expect(result, msg)</code></td>
+<td>Result, str -&gt; any</td>
+<td>Extract Ok (error with msg if Err)</td>
+</tr>
+</tbody>
+</table><h3 id="runtime">Runtime</h3><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Signature</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>eval(code, args...)</code></td>
+<td>str, any... -&gt; any</td>
+<td>Compile and run "a" code at runtime</td>
+</tr>
+<tr>
+<td><code>args()</code></td>
+<td>-&gt; [str]</td>
+<td>Program command-line arguments</td>
+</tr>
+<tr>
+<td><code>exit(code?)</code></td>
+<td>i64? -&gt; never</td>
+<td>Terminate with exit code (default 0)</td>
+</tr>
+<tr>
+<td><code>fail(msg?)</code></td>
+<td>str? -&gt; never</td>
+<td>Abort with runtime error</td>
+</tr>
+</tbody>
+</table><p><code>eval</code> auto-wraps bare expressions: <code>eval("1 + 2")</code> returns <code>3</code>. Full programs work too:</p><pre><code class="lang-a">let result = eval(r#"
+  fn fib(n) {
+    if n &lt; 2 { ret n }
+    ret fib(n - 1) + fib(n - 2)
+  }
+  fn main() { ret fib(10) }
+"#)
+; result = 55</code></pre><p>Errors return strings starting with <code>"eval error:"</code> instead of crashing.</p><h3 id="concurrency">Concurrency</h3><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Signature</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>spawn(fn)</code></td>
+<td>fn -&gt; task</td>
+<td>Start function in a new OS thread, returns TaskHandle</td>
+</tr>
+<tr>
+<td><code>await(handle)</code></td>
+<td>task -&gt; Result</td>
+<td>Block until task completes, returns Ok(value) or Err(msg)</td>
+</tr>
+<tr>
+<td><code>await_all(handles)</code></td>
+<td>[task] -&gt; [Result]</td>
+<td>Wait for all tasks, returns array of Results</td>
+</tr>
+<tr>
+<td><code>parallel_map(arr, fn)</code></td>
+<td>[T], fn -&gt; [U]</td>
+<td>Map function over array concurrently</td>
+</tr>
+<tr>
+<td><code>parallel_each(arr, fn)</code></td>
+<td>[T], fn -&gt; void</td>
+<td>Execute function for each element concurrently</td>
+</tr>
+<tr>
+<td><code>timeout(ms, fn)</code></td>
+<td>i64, fn -&gt; Result</td>
+<td>Run function with millisecond deadline</td>
+</tr>
+</tbody>
+</table><p>Each spawned task runs in an isolated VM -- no shared mutable state. Closures capture values by copy, so captured variables are safe to use concurrently.</p><pre><code class="lang-a">; Fetch multiple URLs in parallel
+let urls = ["https://api.a.com", "https://api.b.com", "https://api.c.com"]
+let responses = parallel_map(urls, fn(url) =&gt; http.get(url))
+
+; Spawn individual tasks for fine-grained control
+let h1 = spawn(fn() =&gt; expensive_computation())
+let h2 = spawn(fn() =&gt; io.read_file("large.txt"))
+let r1 = await(h1)   ; Ok(result) or Err(message)
+let r2 = await(h2)
+
+; Run with a timeout
+let r = timeout(5000, fn() =&gt; slow_network_call())
+if is_err(r) { println("timed out!") }</code></pre><h3 id="time">Time</h3><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Signature</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>time.now()</code></td>
+<td>-&gt; i64</td>
+<td>Current Unix epoch milliseconds</td>
+</tr>
+<tr>
+<td><code>time.sleep(ms)</code></td>
+<td>i64 -&gt; void</td>
+<td>Sleep for <code>ms</code> milliseconds</td>
+</tr>
+</tbody>
+</table><h3 id="hashing">Hashing</h3><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Signature</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>hash.sha256(s)</code></td>
+<td>str -&gt; str</td>
+<td>SHA-256 hash as lowercase hex string</td>
+</tr>
+<tr>
+<td><code>hash.md5(s)</code></td>
+<td>str -&gt; str</td>
+<td>MD5 hash as lowercase hex string</td>
+</tr>
+</tbody>
+</table><h3 id="http-server">HTTP Server</h3><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Signature</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>http.serve(port, handler)</code></td>
+<td>i64, fn -&gt; void</td>
+<td>Start HTTP server; handler receives <code>{method, path, headers, body}</code>, returns <code>{status, headers, body}</code></td>
+</tr>
+<tr>
+<td><code>http.serve_static(port, dir)</code></td>
+<td>i64, str -&gt; void</td>
+<td>Serve static files from directory</td>
+</tr>
+</tbody>
+</table><h3 id="http-streaming">HTTP Streaming</h3><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Signature</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>http.stream(url, body, headers)</code></td>
+<td>str, str, map -&gt; handle</td>
+<td>Open streaming HTTP connection</td>
+</tr>
+<tr>
+<td><code>http.stream_read(h)</code></td>
+<td>handle -&gt; str/void</td>
+<td>Read next line (void at EOF)</td>
+</tr>
+<tr>
+<td><code>http.stream_close(h)</code></td>
+<td>handle -&gt; void</td>
+<td>Close stream</td>
+</tr>
+</tbody>
+</table><h3 id="websocket">WebSocket</h3><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Signature</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ws.connect(url)</code></td>
+<td>str -&gt; handle</td>
+<td>Connect to ws:// or wss:// server (RFC 6455)</td>
+</tr>
+<tr>
+<td><code>ws.send(h, msg)</code></td>
+<td>handle, str -&gt; void</td>
+<td>Send text message</td>
+</tr>
+<tr>
+<td><code>ws.recv(h)</code></td>
+<td>handle -&gt; str</td>
+<td>Receive next message (blocks)</td>
+</tr>
+<tr>
+<td><code>ws.close(h)</code></td>
+<td>handle -&gt; void</td>
+<td>Close connection</td>
+</tr>
+</tbody>
+</table><h3 id="async-i-o">Async I/O</h3><p>Non-blocking HTTP via <code>poll()</code>-based event loop, up to 256 concurrent requests.</p><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Signature</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>async.http_get(url, headers?)</code></td>
+<td>str, map? -&gt; handle</td>
+<td>Start async GET</td>
+</tr>
+<tr>
+<td><code>async.http_post(url, body?, headers?)</code></td>
+<td>str, any?, map? -&gt; handle</td>
+<td>Start async POST</td>
+</tr>
+<tr>
+<td><code>async.http_put(url, body?, headers?)</code></td>
+<td>str, any?, map? -&gt; handle</td>
+<td>Start async PUT</td>
+</tr>
+<tr>
+<td><code>async.http_patch(url, body?, headers?)</code></td>
+<td>str, any?, map? -&gt; handle</td>
+<td>Start async PATCH</td>
+</tr>
+<tr>
+<td><code>async.http_delete(url, headers?)</code></td>
+<td>str, map? -&gt; handle</td>
+<td>Start async DELETE</td>
+</tr>
+<tr>
+<td><code>async.await(handle)</code></td>
+<td>handle -&gt; {status, body, headers}</td>
+<td>Wait for single request</td>
+</tr>
+<tr>
+<td><code>async.gather(handles)</code></td>
+<td>[handle] -&gt; [Result]</td>
+<td>Wait for all requests</td>
+</tr>
+</tbody>
+</table><pre><code class="lang-a">let h1 = async.http_get("https://api.a.com/data")
+let h2 = async.http_get("https://api.b.com/data")
+let results = async.gather([h1, h2])</code></pre><h3 id="database">Database</h3><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Signature</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>db.open(path)</code></td>
+<td>str -&gt; handle</td>
+<td>Open SQLite database (or <code>":memory:"</code>)</td>
+</tr>
+<tr>
+<td><code>db.exec(db, sql)</code></td>
+<td>handle, str -&gt; void</td>
+<td>Execute SQL statement</td>
+</tr>
+<tr>
+<td><code>db.query(db, sql, params?)</code></td>
+<td>handle, str, [any]? -&gt; [map]</td>
+<td>Query with <code>?</code> binding, returns rows</td>
+</tr>
+<tr>
+<td><code>db.close(db)</code></td>
+<td>handle -&gt; void</td>
+<td>Close database</td>
+</tr>
+</tbody>
+</table><h3 id="subprocess">Subprocess</h3><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Signature</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>proc.spawn(cmd)</code></td>
+<td>str -&gt; handle</td>
+<td>Start subprocess with bidirectional pipes</td>
+</tr>
+<tr>
+<td><code>proc.write(h, data)</code></td>
+<td>handle, str -&gt; void</td>
+<td>Write to subprocess stdin</td>
+</tr>
+<tr>
+<td><code>proc.read_line(h)</code></td>
+<td>handle -&gt; str</td>
+<td>Read line from subprocess stdout</td>
+</tr>
+<tr>
+<td><code>proc.kill(h)</code></td>
+<td>handle -&gt; void</td>
+<td>Kill subprocess</td>
+</tr>
+<tr>
+<td><code>proc.wait(h)</code></td>
+<td>handle -&gt; i64</td>
+<td>Wait for exit, return exit code</td>
+</tr>
+<tr>
+<td><code>proc.is_running(h)</code></td>
+<td>handle -&gt; bool</td>
+<td>Check if still running</td>
+</tr>
+</tbody>
+</table><h3 id="compression">Compression</h3><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Signature</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>compress.deflate(data)</code></td>
+<td>str -&gt; str</td>
+<td>Raw deflate compression</td>
+</tr>
+<tr>
+<td><code>compress.inflate(data)</code></td>
+<td>str -&gt; str</td>
+<td>Raw deflate decompression</td>
+</tr>
+<tr>
+<td><code>compress.gzip(data)</code></td>
+<td>str -&gt; str</td>
+<td>Gzip compression</td>
+</tr>
+<tr>
+<td><code>compress.gunzip(data)</code></td>
+<td>str -&gt; str</td>
+<td>Gzip decompression</td>
+</tr>
+</tbody>
+</table><h3 id="uuid">UUID</h3><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Signature</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>uuid.v4()</code></td>
+<td>-&gt; str</td>
+<td>Cryptographic random UUID v4 via <code>/dev/urandom</code></td>
+</tr>
+</tbody>
+</table><h3 id="signals">Signals</h3><p>Register handlers for OS signals (native CLI only).</p><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Signature</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>signal.on(name, handler)</code></td>
+<td>str, fn -&gt; void</td>
+<td>Register handler for <code>SIGINT</code>, <code>SIGTERM</code>, <code>SIGHUP</code>, <code>SIGUSR1</code>, <code>SIGUSR2</code></td>
+</tr>
+</tbody>
+</table><h3 id="image">Image</h3><p>Native image processing via bundled stb_image (native CLI only).</p><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Signature</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>image.load(path)</code></td>
+<td>str -&gt; handle</td>
+<td>Load PNG/JPEG/BMP/GIF from file</td>
+</tr>
+<tr>
+<td><code>image.decode(bytes)</code></td>
+<td>str -&gt; handle</td>
+<td>Decode from in-memory bytes</td>
+</tr>
+<tr>
+<td><code>image.encode(img, fmt)</code></td>
+<td>handle, str -&gt; str</td>
+<td>Encode to <code>"png"</code>, <code>"bmp"</code>, or <code>"jpeg"</code></td>
+</tr>
+<tr>
+<td><code>image.save(img, path)</code></td>
+<td>handle, str -&gt; void</td>
+<td>Save to file (format from extension)</td>
+</tr>
+<tr>
+<td><code>image.width(img)</code></td>
+<td>handle -&gt; i64</td>
+<td>Image width in pixels</td>
+</tr>
+<tr>
+<td><code>image.height(img)</code></td>
+<td>handle -&gt; i64</td>
+<td>Image height in pixels</td>
+</tr>
+<tr>
+<td><code>image.resize(img, w, h)</code></td>
+<td>handle, i64, i64 -&gt; handle</td>
+<td>Bilinear resize</td>
+</tr>
+<tr>
+<td><code>image.pixels(img)</code></td>
+<td>handle -&gt; [[i64]]</td>
+<td>RGBA pixel data</td>
+</tr>
+</tbody>
+</table><h3 id="reflection">Reflection</h3><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Signature</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>reflect.memory_usage</code></td>
+<td>-&gt; i64</td>
+<td>RSS in bytes (via mach/procfs)</td>
+</tr>
+<tr>
+<td><code>reflect.uptime_ms</code></td>
+<td>-&gt; i64</td>
+<td>Process uptime in milliseconds</td>
+</tr>
+<tr>
+<td><code>reflect.pid</code></td>
+<td>-&gt; i64</td>
+<td>Process ID</td>
+</tr>
+</tbody>
+</table><h3 id="stdin">Stdin</h3><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Signature</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>io.read_stdin()</code></td>
+<td>-&gt; str</td>
+<td>Read all of stdin</td>
+</tr>
+<tr>
+<td><code>io.read_line()</code></td>
+<td>-&gt; str</td>
+<td>Read one line from stdin</td>
+</tr>
+<tr>
+<td><code>io.read_bytes(n)</code></td>
+<td>i64 -&gt; str</td>
+<td>Read n bytes from stdin</td>
+</tr>
+<tr>
+<td><code>io.flush()</code></td>
+<td>-&gt; void</td>
+<td>Flush stdout</td>
+</tr>
+</tbody>
+</table></section><section id="stdlib"><h2>13. Standard Library</h2><p>Import with <code>use std.&lt;module&gt;</code>.</p><h3 id="std-math">std.math</h3><pre><code class="lang-a">use std.math</code></pre><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Signature</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>max(a, b)</code></td>
+<td>i64, i64 -&gt; i64</td>
+<td>Maximum</td>
+</tr>
+<tr>
+<td><code>min(a, b)</code></td>
+<td>i64, i64 -&gt; i64</td>
+<td>Minimum</td>
+</tr>
+<tr>
+<td><code>clamp(val, lo, hi)</code></td>
+<td>i64, i64, i64 -&gt; i64</td>
+<td>Clamp to range</td>
+</tr>
+<tr>
+<td><code>fmax(a, b)</code></td>
+<td>f64, f64 -&gt; f64</td>
+<td>Float maximum</td>
+</tr>
+<tr>
+<td><code>fmin(a, b)</code></td>
+<td>f64, f64 -&gt; f64</td>
+<td>Float minimum</td>
+</tr>
+<tr>
+<td><code>pow(base, exp)</code></td>
+<td>i64, i64 -&gt; i64</td>
+<td>Integer exponentiation</td>
+</tr>
+<tr>
+<td><code>sum(arr)</code></td>
+<td>[i64] -&gt; i64</td>
+<td>Sum of array</td>
+</tr>
+<tr>
+<td><code>range(start, end)</code></td>
+<td>i64, i64 -&gt; [i64]</td>
+<td>Range <code>[start, end)</code></td>
+</tr>
+</tbody>
+</table><h3 id="std-strings">std.strings</h3><pre><code class="lang-a">use std.strings</code></pre><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Signature</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>repeat(s, n)</code></td>
+<td>str, i64 -&gt; str</td>
+<td>Repeat string n times</td>
+</tr>
+<tr>
+<td><code>pad_left(s, width, pad)</code></td>
+<td>str, i64, str -&gt; str</td>
+<td>Left-pad to width</td>
+</tr>
+<tr>
+<td><code>pad_right(s, width, pad)</code></td>
+<td>str, i64, str -&gt; str</td>
+<td>Right-pad to width</td>
+</tr>
+<tr>
+<td><code>reverse(s)</code></td>
+<td>str -&gt; str</td>
+<td>Reverse string</td>
+</tr>
+<tr>
+<td><code>count(s, sub)</code></td>
+<td>str, str -&gt; i64</td>
+<td>Count occurrences</td>
+</tr>
+<tr>
+<td><code>center(s, width, pad)</code></td>
+<td>str, i64, str -&gt; str</td>
+<td>Center-pad to width</td>
+</tr>
+<tr>
+<td><code>is_empty(s)</code></td>
+<td>str -&gt; bool</td>
+<td>True if empty string</td>
+</tr>
+</tbody>
+</table><h3 id="std-cli">std.cli</h3><p>ANSI terminal colors and styles. Functions wrap a string in escape codes and nest safely.</p><pre><code class="lang-a">use std.cli
+println(bold(red("error: ") + "something failed"))
+println(dim(gray("-- done --")))</code></pre><p><strong>Colors</strong>: <code>red(s)</code>, <code>green(s)</code>, <code>yellow(s)</code>, <code>blue(s)</code>, <code>magenta(s)</code>, <code>cyan(s)</code>, <code>gray(s)</code></p><p><strong>Styles</strong>: <code>bold(s)</code>, <code>dim(s)</code>, <code>underline(s)</code></p><h3 id="std-testing">std.testing</h3><p>Assertion library for test files. Assertions call <code>fail()</code> on mismatch.</p><pre><code class="lang-a">use std.testing
+
+fn test_addition() -&gt; bool {
+  assert_eq(1 + 1, 2)
+}</code></pre><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Signature</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>assert_eq(actual, expected)</code></td>
+<td>any, any -&gt; void</td>
+<td>Fail if not equal</td>
+</tr>
+<tr>
+<td><code>assert_int_eq(actual, expected)</code></td>
+<td>i64, i64 -&gt; void</td>
+<td>Fail if integers not equal</td>
+</tr>
+<tr>
+<td><code>assert_true(val)</code></td>
+<td>bool -&gt; void</td>
+<td>Fail if not true</td>
+</tr>
+<tr>
+<td><code>assert_false(val)</code></td>
+<td>bool -&gt; void</td>
+<td>Fail if not false</td>
+</tr>
+<tr>
+<td><code>assert_contains(haystack, needle)</code></td>
+<td>str, str -&gt; void</td>
+<td>Fail if not substring</td>
+</tr>
+<tr>
+<td><code>assert_not_eq(actual, expected)</code></td>
+<td>any, any -&gt; void</td>
+<td>Fail if equal</td>
+</tr>
+</tbody>
+</table><h3 id="std-re">std.re</h3><p>Pure "a" regex engine (no Rust dependency). For most use cases, the builtin <code>regex.*</code> functions are faster. This module exists for bootstrap/self-hosting scenarios.</p><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Signature</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>test(pattern, text)</code></td>
+<td>str, str -&gt; bool</td>
+<td>Full match test</td>
+</tr>
+<tr>
+<td><code>search(pattern, text)</code></td>
+<td>str, str -&gt; map/false</td>
+<td>First match with position</td>
+</tr>
+<tr>
+<td><code>find_all(pattern, text)</code></td>
+<td>str, str -&gt; [str]</td>
+<td>All matches</td>
+</tr>
+<tr>
+<td><code>replace(pattern, text, rep)</code></td>
+<td>str, str, str -&gt; str</td>
+<td>Replace all</td>
+</tr>
+<tr>
+<td><code>replace_first(pattern, text, rep)</code></td>
+<td>str, str, str -&gt; str</td>
+<td>Replace first</td>
+</tr>
+<tr>
+<td><code>split(pattern, text)</code></td>
+<td>str, str -&gt; [str]</td>
+<td>Split on pattern</td>
+</tr>
+</tbody>
+</table><h3 id="std-path">std.path</h3><p>Path manipulation utilities. Pure "a" module, Unix-oriented.</p><pre><code class="lang-a">use std.path</code></pre><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Signature</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>join(a, b)</code></td>
+<td>str, str -&gt; str</td>
+<td>Join path segments with <code>/</code></td>
+</tr>
+<tr>
+<td><code>join3(a, b, c)</code></td>
+<td>str, str, str -&gt; str</td>
+<td>Join three segments</td>
+</tr>
+<tr>
+<td><code>dirname(p)</code></td>
+<td>str -&gt; str</td>
+<td>Parent directory</td>
+</tr>
+<tr>
+<td><code>basename(p)</code></td>
+<td>str -&gt; str</td>
+<td>Final path component</td>
+</tr>
+<tr>
+<td><code>extension(p)</code></td>
+<td>str -&gt; str</td>
+<td>File extension (empty if none)</td>
+</tr>
+<tr>
+<td><code>stem(p)</code></td>
+<td>str -&gt; str</td>
+<td>Basename without extension</td>
+</tr>
+<tr>
+<td><code>with_extension(p, ext)</code></td>
+<td>str, str -&gt; str</td>
+<td>Replace file extension</td>
+</tr>
+<tr>
+<td><code>is_absolute(p)</code></td>
+<td>str -&gt; bool</td>
+<td>True if starts with <code>/</code></td>
+</tr>
+<tr>
+<td><code>segments(p)</code></td>
+<td>str -&gt; [str]</td>
+<td>Split into path components</td>
+</tr>
+<tr>
+<td><code>normalize(p)</code></td>
+<td>str -&gt; str</td>
+<td>Collapse <code>//</code>, resolve <code>.</code> and <code>..</code></td>
+</tr>
+</tbody>
+</table><h3 id="std-datetime">std.datetime</h3><p>Date and time utilities. Timestamps are Unix epoch milliseconds.</p><pre><code class="lang-a">use std.datetime</code></pre><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Signature</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>now()</code></td>
+<td>-&gt; i64</td>
+<td>Current epoch milliseconds</td>
+</tr>
+<tr>
+<td><code>timestamp()</code></td>
+<td>-&gt; i64</td>
+<td>Current epoch seconds</td>
+</tr>
+<tr>
+<td><code>sleep(ms)</code></td>
+<td>i64 -&gt; void</td>
+<td>Sleep for milliseconds</td>
+</tr>
+<tr>
+<td><code>to_parts(epoch_ms)</code></td>
+<td>i64 -&gt; map</td>
+<td>Decompose to <code>year</code>, <code>month</code>, <code>day</code>, <code>hour</code>, <code>minute</code>, <code>second</code>, <code>ms</code></td>
+</tr>
+<tr>
+<td><code>from_parts(y, mo, d, h, mi, s)</code></td>
+<td>i64... -&gt; i64</td>
+<td>Construct epoch ms from components</td>
+</tr>
+<tr>
+<td><code>format(epoch_ms, fmt)</code></td>
+<td>i64, str -&gt; str</td>
+<td>Format with <code>%Y</code>, <code>%m</code>, <code>%d</code>, <code>%H</code>, <code>%M</code>, <code>%S</code>, <code>%F</code>, <code>%T</code></td>
+</tr>
+<tr>
+<td><code>iso(epoch_ms)</code></td>
+<td>i64 -&gt; str</td>
+<td>ISO 8601 format (<code>2026-04-10T15:30:00Z</code>)</td>
+</tr>
+<tr>
+<td><code>add_ms(epoch_ms, n)</code></td>
+<td>i64, i64 -&gt; i64</td>
+<td>Add milliseconds</td>
+</tr>
+<tr>
+<td><code>add_seconds(epoch_ms, n)</code></td>
+<td>i64, i64 -&gt; i64</td>
+<td>Add seconds</td>
+</tr>
+<tr>
+<td><code>add_minutes(epoch_ms, n)</code></td>
+<td>i64, i64 -&gt; i64</td>
+<td>Add minutes</td>
+</tr>
+<tr>
+<td><code>add_hours(epoch_ms, n)</code></td>
+<td>i64, i64 -&gt; i64</td>
+<td>Add hours</td>
+</tr>
+<tr>
+<td><code>add_days(epoch_ms, n)</code></td>
+<td>i64, i64 -&gt; i64</td>
+<td>Add days</td>
+</tr>
+<tr>
+<td><code>diff_ms(a, b)</code></td>
+<td>i64, i64 -&gt; i64</td>
+<td>Absolute difference in ms</td>
+</tr>
+<tr>
+<td><code>diff_seconds(a, b)</code></td>
+<td>i64, i64 -&gt; i64</td>
+<td>Absolute difference in seconds</td>
+</tr>
+</tbody>
+</table><h3 id="std-hash">std.hash</h3><p>Hashing utilities. Wraps <code>hash.sha256</code> and <code>hash.md5</code> builtins with convenience functions.</p><pre><code class="lang-a">use std.hash</code></pre><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Signature</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>sha256(s)</code></td>
+<td>str -&gt; str</td>
+<td>SHA-256 hex digest</td>
+</tr>
+<tr>
+<td><code>md5(s)</code></td>
+<td>str -&gt; str</td>
+<td>MD5 hex digest</td>
+</tr>
+<tr>
+<td><code>sha256_file(path)</code></td>
+<td>str -&gt; str</td>
+<td>SHA-256 of file contents</td>
+</tr>
+<tr>
+<td><code>md5_file(path)</code></td>
+<td>str -&gt; str</td>
+<td>MD5 of file contents</td>
+</tr>
+<tr>
+<td><code>quick(s)</code></td>
+<td>str -&gt; str</td>
+<td>Short md5 hash (16 hex chars) for cache keys</td>
+</tr>
+</tbody>
+</table><h3 id="std-encoding">std.encoding</h3><p>Base64, hex, and URL encoding/decoding. Pure "a" module.</p><pre><code class="lang-a">use std.encoding</code></pre><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Signature</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>base64_encode(s)</code></td>
+<td>str -&gt; str</td>
+<td>Base64 encode</td>
+</tr>
+<tr>
+<td><code>base64_decode(s)</code></td>
+<td>str -&gt; str</td>
+<td>Base64 decode</td>
+</tr>
+<tr>
+<td><code>hex_encode(s)</code></td>
+<td>str -&gt; str</td>
+<td>Hex encode (each byte -&gt; 2 hex chars)</td>
+</tr>
+<tr>
+<td><code>hex_decode(s)</code></td>
+<td>str -&gt; str</td>
+<td>Hex decode</td>
+</tr>
+<tr>
+<td><code>url_encode(s)</code></td>
+<td>str -&gt; str</td>
+<td>Percent-encode for URLs</td>
+</tr>
+<tr>
+<td><code>url_decode(s)</code></td>
+<td>str -&gt; str</td>
+<td>Percent-decode (handles <code>+</code> as space)</td>
+</tr>
+</tbody>
+</table><h3 id="std-csv">std.csv</h3><p>CSV parsing and generation. RFC 4180 compliant. Pure "a" module.</p><pre><code class="lang-a">use std.csv</code></pre><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Signature</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>parse(text)</code></td>
+<td>str -&gt; [[str]]</td>
+<td>Parse CSV to array of rows</td>
+</tr>
+<tr>
+<td><code>parse_records(text)</code></td>
+<td>str -&gt; [map]</td>
+<td>Parse with first row as headers</td>
+</tr>
+<tr>
+<td><code>stringify(rows)</code></td>
+<td>[[str]] -&gt; str</td>
+<td>Convert rows to CSV text</td>
+</tr>
+<tr>
+<td><code>stringify_records(records, headers)</code></td>
+<td>[map], [str] -&gt; str</td>
+<td>Convert maps to CSV</td>
+</tr>
+<tr>
+<td><code>parse_row(line)</code></td>
+<td>str -&gt; [str]</td>
+<td>Parse a single CSV line</td>
+</tr>
+<tr>
+<td><code>escape_field(field)</code></td>
+<td>str -&gt; str</td>
+<td>Quote/escape a field if needed</td>
+</tr>
+</tbody>
+</table><h3 id="std-template">std.template</h3><p>Mustache-style string templating. Pure "a" module.</p><pre><code class="lang-a">use std.template</code></pre><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Signature</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>render(tmpl, vars)</code></td>
+<td>str, map -&gt; str</td>
+<td>Render template with variable map</td>
+</tr>
+<tr>
+<td><code>render_file(path, vars)</code></td>
+<td>str, map -&gt; str</td>
+<td>Read template file and render</td>
+</tr>
+</tbody>
+</table><p>Template syntax:</p><ul>
+<li><code>{{name}}</code> -- variable substitution</li>
+<li><code>{{#if key}}...{{/if}}</code> -- conditional block</li>
+<li><code>{{#if key}}...{{#else}}...{{/if}}</code> -- conditional with else</li>
+<li><code>{{#each items}}...{{/each}}</code> -- iteration over array</li>
+<li><code>{{.}}</code> -- current item in each block</li>
+<li><code>{{@index}}</code> -- current index in each block</li>
+<li><code>{{#each items}}...{{#else}}...{{/each}}</code> -- iteration with empty fallback</li>
+</ul><h3 id="std-yaml">std.yaml</h3><p>YAML 1.2 subset parser and serializer.</p><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Signature</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>parse(text)</code></td>
+<td>str -&gt; any</td>
+<td>Parse YAML to value</td>
+</tr>
+<tr>
+<td><code>stringify(val)</code></td>
+<td>any -&gt; str</td>
+<td>Serialize value to YAML</td>
+</tr>
+</tbody>
+</table><h3 id="std-toml">std.toml</h3><p>TOML parser and serializer (tables, arrays of tables, all value types).</p><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Signature</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>parse(text)</code></td>
+<td>str -&gt; map</td>
+<td>Parse TOML to map</td>
+</tr>
+<tr>
+<td><code>stringify(val)</code></td>
+<td>map -&gt; str</td>
+<td>Serialize map to TOML</td>
+</tr>
+</tbody>
+</table><h3 id="std-html">std.html</h3><p>HTML DOM parser with CSS selector queries.</p><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Signature</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>parse(html)</code></td>
+<td>str -&gt; node</td>
+<td>Parse HTML to DOM tree</td>
+</tr>
+<tr>
+<td><code>select(node, selector)</code></td>
+<td>node, str -&gt; [node]</td>
+<td>CSS selector query</td>
+</tr>
+<tr>
+<td><code>text(node)</code></td>
+<td>node -&gt; str</td>
+<td>Extract text content</td>
+</tr>
+</tbody>
+</table><h3 id="std-url">std.url</h3><p>URL parsing, encoding, and construction.</p><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Signature</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>parse(url_str)</code></td>
+<td>str -&gt; map</td>
+<td>Parse URL to <code>{scheme, host, port, path, query, fragment}</code></td>
+</tr>
+<tr>
+<td><code>encode(s)</code></td>
+<td>str -&gt; str</td>
+<td>Percent-encode</td>
+</tr>
+<tr>
+<td><code>decode(s)</code></td>
+<td>str -&gt; str</td>
+<td>Percent-decode</td>
+</tr>
+<tr>
+<td><code>build(parts)</code></td>
+<td>map -&gt; str</td>
+<td>Construct URL from parts map</td>
+</tr>
+</tbody>
+</table><h3 id="std-llm">std.llm</h3><p>Unified LLM client for OpenAI, Anthropic, and Google AI.</p><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Signature</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>chat(provider, model, messages, opts)</code></td>
+<td>str, str, [map], map -&gt; map</td>
+<td>Send chat request, returns <code>{content, role, usage, tool_calls}</code></td>
+</tr>
+<tr>
+<td><code>stream(provider, model, messages, on_chunk, opts)</code></td>
+<td>str, str, [map], fn, map -&gt; map</td>
+<td>Stream tokens; <code>on_chunk(text)</code> called per token</td>
+</tr>
+<tr>
+<td><code>models(provider)</code></td>
+<td>str -&gt; [str]</td>
+<td>List available models for provider</td>
+</tr>
+</tbody>
+</table><pre><code class="lang-a">use std.llm
+let reply = llm.chat("openai", "gpt-4", [#{"role": "user", "content": "Hello"}], #{})
+println(reply["content"])</code></pre><h3 id="std-local-llm">std.local_llm</h3><p>GGUF model load/inference in-process (CPU-only, native builds only).</p><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Signature</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>load(path)</code></td>
+<td>str -&gt; handle</td>
+<td>Load GGUF model (Q4_0, Q8_0, F16, F32)</td>
+</tr>
+<tr>
+<td><code>generate(h, prompt, opts)</code></td>
+<td>handle, str, map -&gt; str</td>
+<td>Generate text</td>
+</tr>
+<tr>
+<td><code>chat(h, messages, opts)</code></td>
+<td>handle, [map], map -&gt; str</td>
+<td>Chat completion</td>
+</tr>
+<tr>
+<td><code>embed(h, text)</code></td>
+<td>handle, str -&gt; [f64]</td>
+<td>Generate embedding vector</td>
+</tr>
+<tr>
+<td><code>tokenize(h, text)</code></td>
+<td>handle, str -&gt; [i64]</td>
+<td>Tokenize text</td>
+</tr>
+<tr>
+<td><code>detokenize(h, tokens)</code></td>
+<td>handle, [i64] -&gt; str</td>
+<td>Detokenize tokens</td>
+</tr>
+<tr>
+<td><code>vocab_size(h)</code></td>
+<td>handle -&gt; i64</td>
+<td>Vocabulary size</td>
+</tr>
+<tr>
+<td><code>info(h)</code></td>
+<td>handle -&gt; map</td>
+<td>Model metadata</td>
+</tr>
+<tr>
+<td><code>is_loaded(h)</code></td>
+<td>handle -&gt; bool</td>
+<td>Check if handle is valid</td>
+</tr>
+<tr>
+<td><code>unload(h)</code></td>
+<td>handle -&gt; void</td>
+<td>Free model resources</td>
+</tr>
+</tbody>
+</table><h3 id="std-log">std.log</h3><p>Structured JSON logging to stderr with levels and context.</p><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Signature</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>set_level(level)</code></td>
+<td>str -&gt; void</td>
+<td>Set minimum level: <code>"debug"</code>, <code>"info"</code>, <code>"warn"</code>, <code>"error"</code></td>
+</tr>
+<tr>
+<td><code>debug(msg)</code></td>
+<td>str -&gt; void</td>
+<td>Log at debug level</td>
+</tr>
+<tr>
+<td><code>info(msg)</code></td>
+<td>str -&gt; void</td>
+<td>Log at info level</td>
+</tr>
+<tr>
+<td><code>warn(msg)</code></td>
+<td>str -&gt; void</td>
+<td>Log at warn level</td>
+</tr>
+<tr>
+<td><code>error(msg)</code></td>
+<td>str -&gt; void</td>
+<td>Log at error level</td>
+</tr>
+<tr>
+<td><code>infof(msg, ctx)</code></td>
+<td>str, map -&gt; void</td>
+<td>Log with structured context</td>
+</tr>
+<tr>
+<td><code>timed(label, f)</code></td>
+<td>str, fn -&gt; void</td>
+<td>Log function duration</td>
+</tr>
+</tbody>
+</table><h3 id="std-args">std.args</h3><p>Declarative CLI argument parser with flags, options, positionals, and auto-help.</p><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Signature</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>spec()</code></td>
+<td>-&gt; map</td>
+<td>Create empty argument spec</td>
+</tr>
+<tr>
+<td><code>name(s, n)</code></td>
+<td>map, str -&gt; map</td>
+<td>Set program name</td>
+</tr>
+<tr>
+<td><code>desc(s, d)</code></td>
+<td>map, str -&gt; map</td>
+<td>Set description</td>
+</tr>
+<tr>
+<td><code>flag(s, long, short, desc)</code></td>
+<td>map, str, str, str -&gt; map</td>
+<td>Add boolean flag</td>
+</tr>
+<tr>
+<td><code>option(s, long, short, desc, default)</code></td>
+<td>map, str, str, str, str -&gt; map</td>
+<td>Add option with default</td>
+</tr>
+<tr>
+<td><code>positional(s, name, desc)</code></td>
+<td>map, str, str -&gt; map</td>
+<td>Add positional argument</td>
+</tr>
+<tr>
+<td><code>parse(s)</code></td>
+<td>map -&gt; map</td>
+<td>Parse <code>args()</code> against spec</td>
+</tr>
+</tbody>
+</table><pre><code class="lang-a">use std.args
+let s = args.spec()
+  |&gt; args.name("mytool")
+  |&gt; args.flag("verbose", "v", "Enable verbose output")
+  |&gt; args.option("output", "o", "Output file", "out.txt")
+  |&gt; args.positional("input", "Input file")
+let parsed = args.parse(s)</code></pre><h3 id="std-schema">std.schema</h3><p>JSON Schema draft-07 validation.</p><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Signature</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>validate(value, schema)</code></td>
+<td>any, map -&gt; Result</td>
+<td>Validate value against schema, Ok or Err with details</td>
+</tr>
+<tr>
+<td><code>from_type(type_str)</code></td>
+<td>str -&gt; map</td>
+<td>Generate schema from type string</td>
+</tr>
+</tbody>
+</table><h3 id="std-diff">std.diff</h3><p>Myers algorithm unified diff with structured ops and patch application.</p><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Signature</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>lines(a, b)</code></td>
+<td>str, str -&gt; [map]</td>
+<td>Structured line-level diff ops</td>
+</tr>
+<tr>
+<td><code>text(a, b)</code></td>
+<td>str, str -&gt; str</td>
+<td>Unified diff text (with <code>+</code>/<code>-</code> markers)</td>
+</tr>
+<tr>
+<td><code>patch(original, diff_str)</code></td>
+<td>str, str -&gt; str</td>
+<td>Apply a unified diff</td>
+</tr>
+</tbody>
+</table><h3 id="std-config">std.config</h3><p>Layered configuration loading from TOML, dotenv, and environment variables.</p><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Signature</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>load(path)</code></td>
+<td>str -&gt; map</td>
+<td>Load TOML config file</td>
+</tr>
+<tr>
+<td><code>from_env(prefix)</code></td>
+<td>str -&gt; map</td>
+<td>Load env vars with prefix (e.g. <code>"APP_"</code>)</td>
+</tr>
+<tr>
+<td><code>dotenv(path)</code></td>
+<td>str -&gt; void</td>
+<td>Load <code>.env</code> file into environment</td>
+</tr>
+<tr>
+<td><code>merge(base, over)</code></td>
+<td>map, map -&gt; map</td>
+<td>Deep-merge two configs (over wins)</td>
+</tr>
+<tr>
+<td><code>require(cfg, keys)</code></td>
+<td>map, [str] -&gt; void</td>
+<td>Fail if any key is missing</td>
+</tr>
+</tbody>
+</table><h3 id="std-migrate">std.migrate</h3><p>SQLite migration runner with idempotent execution.</p><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Signature</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>run(handle, dir)</code></td>
+<td>handle, str -&gt; map</td>
+<td>Run pending migrations from directory</td>
+</tr>
+<tr>
+<td><code>status(handle, dir)</code></td>
+<td>handle, str -&gt; [map]</td>
+<td>List migration status</td>
+</tr>
+<tr>
+<td><code>create(dir, name)</code></td>
+<td>str, str -&gt; str</td>
+<td>Create new migration file</td>
+</tr>
+</tbody>
+</table><h3 id="std-semver">std.semver</h3><p>Semantic versioning parse, compare, and constraint matching.</p><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Signature</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>parse(s)</code></td>
+<td>str -&gt; map</td>
+<td>Parse <code>"1.2.3"</code> to <code>{major, minor, patch}</code></td>
+</tr>
+<tr>
+<td><code>format(v)</code></td>
+<td>map -&gt; str</td>
+<td>Format version map to string</td>
+</tr>
+<tr>
+<td><code>compare(a, b)</code></td>
+<td>map, map -&gt; i64</td>
+<td>-1, 0, or 1</td>
+</tr>
+<tr>
+<td><code>satisfies(version, constraint)</code></td>
+<td>str, str -&gt; bool</td>
+<td>Check <code>"&gt;=1.0.0 &lt;2.0.0"</code> style constraints</td>
+</tr>
+<tr>
+<td><code>best_match(versions, constraint)</code></td>
+<td>[str], str -&gt; str</td>
+<td>Best matching version</td>
+</tr>
+</tbody>
+</table><h3 id="std-pkg">std.pkg</h3><p>Package manager with manifest, dependency resolution, and installation.</p><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Signature</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>init(dir)</code></td>
+<td>str -&gt; void</td>
+<td>Create <code>pkg.toml</code> manifest</td>
+</tr>
+<tr>
+<td><code>read_manifest(dir)</code></td>
+<td>str -&gt; map</td>
+<td>Parse <code>pkg.toml</code></td>
+</tr>
+<tr>
+<td><code>add_dep(dir, name, source)</code></td>
+<td>str, str, str -&gt; void</td>
+<td>Add dependency</td>
+</tr>
+<tr>
+<td><code>install(dir)</code></td>
+<td>str -&gt; map</td>
+<td>Install all dependencies</td>
+</tr>
+<tr>
+<td><code>parse_source(source)</code></td>
+<td>str -&gt; map</td>
+<td>Parse source string (git URL, path, etc.)</td>
+</tr>
+</tbody>
+</table><h3 id="std-cron">std.cron</h3><p>Task scheduler with intervals, one-shot timers, and cancellation.</p><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Signature</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>schedule(interval_ms, f)</code></td>
+<td>i64, fn -&gt; map</td>
+<td>Create recurring task</td>
+</tr>
+<tr>
+<td><code>once(delay_ms, f)</code></td>
+<td>i64, fn -&gt; map</td>
+<td>Create one-shot timer</td>
+</tr>
+<tr>
+<td><code>cancel(task)</code></td>
+<td>map -&gt; map</td>
+<td>Cancel a scheduled task</td>
+</tr>
+<tr>
+<td><code>run_loop(tasks)</code></td>
+<td>[map] -&gt; void</td>
+<td>Run scheduler (blocks forever)</td>
+</tr>
+<tr>
+<td><code>run_for(tasks, duration_ms)</code></td>
+<td>[map], i64 -&gt; void</td>
+<td>Run scheduler for duration</td>
+</tr>
+</tbody>
+</table><h3 id="std-kv">std.kv</h3><p>Persistent key-value store backed by SQLite.</p><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Signature</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>open(path)</code></td>
+<td>str -&gt; handle</td>
+<td>Open (or create) KV store</td>
+</tr>
+<tr>
+<td><code>get(h, key)</code></td>
+<td>handle, str -&gt; Result</td>
+<td>Get value (Ok or Err)</td>
+</tr>
+<tr>
+<td><code>set(h, key, value)</code></td>
+<td>handle, str, any -&gt; void</td>
+<td>Set value (JSON-serialized)</td>
+</tr>
+<tr>
+<td><code>delete(h, key)</code></td>
+<td>handle, str -&gt; void</td>
+<td>Remove key</td>
+</tr>
+<tr>
+<td><code>has(h, key)</code></td>
+<td>handle, str -&gt; bool</td>
+<td>Key exists</td>
+</tr>
+<tr>
+<td><code>keys(h)</code></td>
+<td>handle -&gt; [str]</td>
+<td>All keys</td>
+</tr>
+<tr>
+<td><code>list(h, prefix)</code></td>
+<td>handle, str -&gt; [map]</td>
+<td>Keys matching prefix</td>
+</tr>
+<tr>
+<td><code>count(h)</code></td>
+<td>handle -&gt; i64</td>
+<td>Number of entries</td>
+</tr>
+<tr>
+<td><code>clear(h)</code></td>
+<td>handle -&gt; void</td>
+<td>Remove all entries</td>
+</tr>
+<tr>
+<td><code>close(h)</code></td>
+<td>handle -&gt; void</td>
+<td>Close store</td>
+</tr>
+</tbody>
+</table><h3 id="std-vector">std.vector</h3><p>Vector store with cosine similarity search (SQLite-backed).</p><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Signature</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>open(path, dim)</code></td>
+<td>str, i64 -&gt; map</td>
+<td>Open store with embedding dimension</td>
+</tr>
+<tr>
+<td><code>add(store, id, embedding)</code></td>
+<td>map, str, [f64] -&gt; void</td>
+<td>Add embedding</td>
+</tr>
+<tr>
+<td><code>add_with(store, id, embedding, metadata)</code></td>
+<td>map, str, [f64], map -&gt; void</td>
+<td>Add with metadata</td>
+</tr>
+<tr>
+<td><code>get(store, id)</code></td>
+<td>map, str -&gt; Result</td>
+<td>Retrieve by ID</td>
+</tr>
+<tr>
+<td><code>remove(store, id)</code></td>
+<td>map, str -&gt; void</td>
+<td>Remove entry</td>
+</tr>
+<tr>
+<td><code>search(store, query, k)</code></td>
+<td>map, [f64], i64 -&gt; [map]</td>
+<td>Top-k cosine similarity search</td>
+</tr>
+<tr>
+<td><code>count(store)</code></td>
+<td>map -&gt; i64</td>
+<td>Number of entries</td>
+</tr>
+<tr>
+<td><code>clear(store)</code></td>
+<td>map -&gt; void</td>
+<td>Remove all entries</td>
+</tr>
+<tr>
+<td><code>close(store)</code></td>
+<td>map -&gt; void</td>
+<td>Close store</td>
+</tr>
+</tbody>
+</table><h3 id="std-cache">std.cache</h3><p>Cache with TTL expiry and LRU eviction (SQLite-backed or in-memory).</p><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Signature</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>open(path)</code></td>
+<td>str -&gt; map</td>
+<td>Open persistent cache</td>
+</tr>
+<tr>
+<td><code>create(max_size)</code></td>
+<td>i64 -&gt; map</td>
+<td>Create in-memory cache with max entries</td>
+</tr>
+<tr>
+<td><code>get(c, key)</code></td>
+<td>map, str -&gt; Result</td>
+<td>Get value (Ok or Err if expired/missing)</td>
+</tr>
+<tr>
+<td><code>set(c, key, value, ttl_ms)</code></td>
+<td>map, str, any, i64 -&gt; void</td>
+<td>Set with TTL (0 = no expiry)</td>
+</tr>
+<tr>
+<td><code>get_or_set(c, key, ttl_ms, f)</code></td>
+<td>map, str, i64, fn -&gt; any</td>
+<td>Get or compute and cache</td>
+</tr>
+<tr>
+<td><code>delete(c, key)</code></td>
+<td>map, str -&gt; void</td>
+<td>Remove entry</td>
+</tr>
+<tr>
+<td><code>has(c, key)</code></td>
+<td>map, str -&gt; bool</td>
+<td>Key exists and not expired</td>
+</tr>
+<tr>
+<td><code>count(c)</code></td>
+<td>map -&gt; i64</td>
+<td>Number of entries</td>
+</tr>
+<tr>
+<td><code>clear(c)</code></td>
+<td>map -&gt; void</td>
+<td>Remove all entries</td>
+</tr>
+<tr>
+<td><code>close(c)</code></td>
+<td>map -&gt; void</td>
+<td>Close cache</td>
+</tr>
+</tbody>
+</table><h3 id="std-pool">std.pool</h3><p>Generic resource pool with factory, acquire/release, and stats.</p><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Signature</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>create(factory, max_size)</code></td>
+<td>fn, i64 -&gt; map</td>
+<td>Create pool; factory is called to create new resources</td>
+</tr>
+<tr>
+<td><code>acquire(p)</code></td>
+<td>map -&gt; any</td>
+<td>Get resource (reuse or create)</td>
+</tr>
+<tr>
+<td><code>release(p, resource)</code></td>
+<td>map, any -&gt; map</td>
+<td>Return resource to pool</td>
+</tr>
+<tr>
+<td><code>drain(p)</code></td>
+<td>map -&gt; map</td>
+<td>Clear all pooled resources</td>
+</tr>
+<tr>
+<td><code>size(p)</code></td>
+<td>map -&gt; i64</td>
+<td>Available resources</td>
+</tr>
+<tr>
+<td><code>stats(p)</code></td>
+<td>map -&gt; map</td>
+<td>Pool statistics</td>
+</tr>
+</tbody>
+</table><h3 id="std-channel">std.channel</h3><p>SQLite-backed inter-process message queues with independent cursors.</p><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Signature</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>create(name)</code></td>
+<td>str -&gt; map</td>
+<td>Create new channel</td>
+</tr>
+<tr>
+<td><code>open(name)</code></td>
+<td>str -&gt; map</td>
+<td>Open existing channel</td>
+</tr>
+<tr>
+<td><code>send(ch, msg)</code></td>
+<td>map, any -&gt; void</td>
+<td>Send message (JSON-serialized)</td>
+</tr>
+<tr>
+<td><code>try_recv(ch)</code></td>
+<td>map -&gt; Result</td>
+<td>Non-blocking receive</td>
+</tr>
+<tr>
+<td><code>recv(ch)</code></td>
+<td>map -&gt; any</td>
+<td>Blocking receive</td>
+</tr>
+<tr>
+<td><code>recv_timeout(ch, ms)</code></td>
+<td>map, i64 -&gt; Result</td>
+<td>Receive with timeout</td>
+</tr>
+<tr>
+<td><code>peek(ch)</code></td>
+<td>map -&gt; Result</td>
+<td>Peek without consuming</td>
+</tr>
+<tr>
+<td><code>count(ch)</code></td>
+<td>map -&gt; i64</td>
+<td>Unread message count</td>
+</tr>
+<tr>
+<td><code>drain(ch)</code></td>
+<td>map -&gt; [map]</td>
+<td>Receive all pending messages</td>
+</tr>
+<tr>
+<td><code>purge(ch)</code></td>
+<td>map -&gt; void</td>
+<td>Clear all messages</td>
+</tr>
+<tr>
+<td><code>close(ch)</code></td>
+<td>map -&gt; void</td>
+<td>Close channel</td>
+</tr>
+<tr>
+<td><code>destroy(name)</code></td>
+<td>str -&gt; void</td>
+<td>Remove channel entirely</td>
+</tr>
+</tbody>
+</table><h3 id="std-rpc">std.rpc</h3><p>JSON-RPC 2.0 over HTTP with file-based service discovery.</p><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Signature</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>serve(name, port, handlers)</code></td>
+<td>str, i64, map -&gt; void</td>
+<td>Start RPC server; handlers map method names to functions</td>
+</tr>
+<tr>
+<td><code>register(name, port)</code></td>
+<td>str, i64 -&gt; void</td>
+<td>Register service for discovery</td>
+</tr>
+<tr>
+<td><code>discover(name)</code></td>
+<td>str -&gt; Result</td>
+<td>Find service address</td>
+</tr>
+<tr>
+<td><code>list_agents()</code></td>
+<td>-&gt; [map]</td>
+<td>List all registered services</td>
+</tr>
+<tr>
+<td><code>call(target, method, params)</code></td>
+<td>str, str, any -&gt; Result</td>
+<td>Call method on named service</td>
+</tr>
+<tr>
+<td><code>call_addr(addr, method, params)</code></td>
+<td>str, str, any -&gt; Result</td>
+<td>Call method at specific address</td>
+</tr>
+<tr>
+<td><code>notify(target, method, params)</code></td>
+<td>str, str, any -&gt; void</td>
+<td>Fire-and-forget notification</td>
+</tr>
+</tbody>
+</table><h3 id="std-mcp">std.mcp</h3><p>MCP (Model Context Protocol) server and client -- JSON-RPC 2.0 over stdio.</p><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Signature</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>server(name, version)</code></td>
+<td>str, str -&gt; map</td>
+<td>Create MCP server</td>
+</tr>
+<tr>
+<td><code>add_tool(srv, name, desc, schema, handler)</code></td>
+<td>map, str, str, map, fn -&gt; map</td>
+<td>Register tool</td>
+</tr>
+<tr>
+<td><code>add_resource(srv, uri, name, desc, handler)</code></td>
+<td>map, str, str, str, fn -&gt; map</td>
+<td>Register resource</td>
+</tr>
+<tr>
+<td><code>serve(srv)</code></td>
+<td>map -&gt; void</td>
+<td>Start serving over stdio</td>
+</tr>
+<tr>
+<td><code>connect(cmd)</code></td>
+<td>str -&gt; map</td>
+<td>Connect to MCP server process</td>
+</tr>
+<tr>
+<td><code>list_tools(client)</code></td>
+<td>map -&gt; [map]</td>
+<td>List server's tools</td>
+</tr>
+<tr>
+<td><code>call_tool(client, name, args)</code></td>
+<td>map, str, map -&gt; map</td>
+<td>Call a tool</td>
+</tr>
+<tr>
+<td><code>list_resources(client)</code></td>
+<td>map -&gt; [map]</td>
+<td>List server's resources</td>
+</tr>
+<tr>
+<td><code>read_resource(client, uri)</code></td>
+<td>map, str -&gt; any</td>
+<td>Read a resource</td>
+</tr>
+<tr>
+<td><code>close(client)</code></td>
+<td>map -&gt; void</td>
+<td>Disconnect</td>
+</tr>
+</tbody>
+</table><h3 id="std-agent">std.agent</h3><p>Agent OS -- registration, discovery, delegation, persistent state, and self-update.</p><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Signature</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>register(name, capabilities)</code></td>
+<td>str, [str] -&gt; void</td>
+<td>Register agent in local registry</td>
+</tr>
+<tr>
+<td><code>unregister(name)</code></td>
+<td>str -&gt; void</td>
+<td>Remove agent from registry</td>
+</tr>
+<tr>
+<td><code>discover(name)</code></td>
+<td>str -&gt; Result</td>
+<td>Find agent by name</td>
+</tr>
+<tr>
+<td><code>find_by_capability(cap)</code></td>
+<td>str -&gt; [map]</td>
+<td>Find agents with capability</td>
+</tr>
+<tr>
+<td><code>list()</code></td>
+<td>-&gt; [map]</td>
+<td>List all registered agents</td>
+</tr>
+<tr>
+<td><code>delegate(target, task, params)</code></td>
+<td>str, str, map -&gt; Result</td>
+<td>Delegate task to another agent</td>
+</tr>
+<tr>
+<td><code>heartbeat(name)</code></td>
+<td>str -&gt; void</td>
+<td>Update agent's last-seen timestamp</td>
+</tr>
+<tr>
+<td><code>checkpoint(name, state)</code></td>
+<td>str, map -&gt; void</td>
+<td>Save agent state</td>
+</tr>
+<tr>
+<td><code>restore(name)</code></td>
+<td>str -&gt; Result</td>
+<td>Restore saved state</td>
+</tr>
+<tr>
+<td><code>save_plan(name, plan)</code></td>
+<td>str, map -&gt; void</td>
+<td>Persist execution plan</td>
+</tr>
+<tr>
+<td><code>restore_plan(name)</code></td>
+<td>str -&gt; Result</td>
+<td>Restore saved plan</td>
+</tr>
+<tr>
+<td><code>save_trace(name, trace)</code></td>
+<td>str, map -&gt; void</td>
+<td>Persist execution trace</td>
+</tr>
+<tr>
+<td><code>restore_trace(name)</code></td>
+<td>str -&gt; Result</td>
+<td>Restore saved trace</td>
+</tr>
+<tr>
+<td><code>update(source_path)</code></td>
+<td>str -&gt; void</td>
+<td>Self-update (exit code 42 triggers supervisor restart)</td>
+</tr>
+<tr>
+<td><code>version()</code></td>
+<td>-&gt; str</td>
+<td>Agent framework version</td>
+</tr>
+</tbody>
+</table><h3 id="std-swarm">std.swarm</h3><p>Multi-agent coordination with pluggable strategies.</p><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Signature</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>create(task, agents, strategy)</code></td>
+<td>str, [str], str -&gt; Result</td>
+<td>Coordinate agents: <code>"divide"</code>, <code>"vote"</code>, <code>"race"</code>, <code>"chain"</code></td>
+</tr>
+<tr>
+<td><code>create_async(task, agents, strategy)</code></td>
+<td>str, [str], str -&gt; handle</td>
+<td>Non-blocking swarm</td>
+</tr>
+<tr>
+<td><code>cancel(agents)</code></td>
+<td>[str] -&gt; void</td>
+<td>Cancel running agents</td>
+</tr>
+</tbody>
+</table><p>Strategies:</p><ul>
+<li><code>"divide"</code> -- split work across agents, merge results</li>
+<li><code>"vote"</code> -- all agents answer, majority wins</li>
+<li><code>"race"</code> -- first agent to finish wins</li>
+<li><code>"chain"</code> -- sequential handoff, each agent's output feeds the next</li>
+</ul><h3 id="std-plan">std.plan</h3><p>DAG-based task decomposition with dependency tracking.</p><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Signature</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>create(goal)</code></td>
+<td>str -&gt; map</td>
+<td>Create plan with goal</td>
+</tr>
+<tr>
+<td><code>add_step(p, id, desc, deps)</code></td>
+<td>map, str, str, [str] -&gt; map</td>
+<td>Add step with dependencies</td>
+</tr>
+<tr>
+<td><code>execute(p, step_fn)</code></td>
+<td>map, fn -&gt; map</td>
+<td>Execute all steps (respecting deps)</td>
+</tr>
+<tr>
+<td><code>status(p)</code></td>
+<td>map -&gt; map</td>
+<td>Status summary</td>
+</tr>
+<tr>
+<td><code>summary(p)</code></td>
+<td>map -&gt; str</td>
+<td>Human-readable summary</td>
+</tr>
+<tr>
+<td><code>is_complete(p)</code></td>
+<td>map -&gt; bool</td>
+<td>All steps done</td>
+</tr>
+<tr>
+<td><code>step_ids(p)</code></td>
+<td>map -&gt; [str]</td>
+<td>List step IDs</td>
+</tr>
+<tr>
+<td><code>failed_steps(p)</code></td>
+<td>map -&gt; [map]</td>
+<td>Steps that failed</td>
+</tr>
+<tr>
+<td><code>serialize(p)</code></td>
+<td>map -&gt; str</td>
+<td>Serialize to JSON</td>
+</tr>
+<tr>
+<td><code>deserialize(json_str)</code></td>
+<td>str -&gt; map</td>
+<td>Deserialize from JSON</td>
+</tr>
+</tbody>
+</table><h3 id="std-trace">std.trace</h3><p>Execution tracing with spans, events, and export to Chrome/OpenTelemetry format.</p><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Signature</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>create(name)</code></td>
+<td>str -&gt; map</td>
+<td>Create tracer</td>
+</tr>
+<tr>
+<td><code>begin(t, name)</code></td>
+<td>map, str -&gt; map</td>
+<td>Start a span</td>
+</tr>
+<tr>
+<td><code>end(t, name, data)</code></td>
+<td>map, str, map -&gt; map</td>
+<td>End a span</td>
+</tr>
+<tr>
+<td><code>event(t, name, data)</code></td>
+<td>map, str, map -&gt; map</td>
+<td>Record instant event</td>
+</tr>
+<tr>
+<td><code>counter(t, name, values)</code></td>
+<td>map, str, map -&gt; map</td>
+<td>Record counter values</td>
+</tr>
+<tr>
+<td><code>measure(t, name, f)</code></td>
+<td>map, str, fn -&gt; map</td>
+<td>Measure function duration</td>
+</tr>
+<tr>
+<td><code>spans(t)</code></td>
+<td>map -&gt; [map]</td>
+<td>Extract completed spans</td>
+</tr>
+<tr>
+<td><code>find_events(t, name)</code></td>
+<td>map, str -&gt; [map]</td>
+<td>Find events by name</td>
+</tr>
+<tr>
+<td><code>export_json(t)</code></td>
+<td>map -&gt; str</td>
+<td>Export as JSON</td>
+</tr>
+<tr>
+<td><code>export_chrome(t)</code></td>
+<td>map -&gt; str</td>
+<td>Export as Chrome trace format</td>
+</tr>
+<tr>
+<td><code>export_otel(t)</code></td>
+<td>map -&gt; str</td>
+<td>Export as OpenTelemetry format</td>
+</tr>
+<tr>
+<td><code>clear(t)</code></td>
+<td>map -&gt; map</td>
+<td>Reset tracer</td>
+</tr>
+</tbody>
+</table><h3 id="std-reflect">std.reflect</h3><p>Runtime self-inspection with profiling and health checks.</p><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Signature</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>memory_mb()</code></td>
+<td>-&gt; f64</td>
+<td>RSS in megabytes</td>
+</tr>
+<tr>
+<td><code>memory_kb()</code></td>
+<td>-&gt; i64</td>
+<td>RSS in kilobytes</td>
+</tr>
+<tr>
+<td><code>info()</code></td>
+<td>-&gt; map</td>
+<td>System info (pid, uptime, memory, platform)</td>
+</tr>
+<tr>
+<td><code>health()</code></td>
+<td>-&gt; map</td>
+<td>Health check (memory, uptime)</td>
+</tr>
+<tr>
+<td><code>profiler()</code></td>
+<td>-&gt; map</td>
+<td>Create code profiler</td>
+</tr>
+<tr>
+<td><code>tick(p, name)</code></td>
+<td>map, str -&gt; map</td>
+<td>Increment call counter</td>
+</tr>
+<tr>
+<td><code>tick_ms(p, name, ms)</code></td>
+<td>map, str, i64 -&gt; map</td>
+<td>Record timed call</td>
+</tr>
+<tr>
+<td><code>hot_paths(p, limit)</code></td>
+<td>map, i64 -&gt; [map]</td>
+<td>Top-N hottest functions</td>
+</tr>
+<tr>
+<td><code>stats(p)</code></td>
+<td>map -&gt; map</td>
+<td>Profiler summary</td>
+</tr>
+<tr>
+<td><code>reset(p)</code></td>
+<td>map -&gt; map</td>
+<td>Clear profiler data</td>
+</tr>
+</tbody>
+</table><h3 id="std-sandbox">std.sandbox</h3><p>Capability-based sandboxed code execution.</p><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Signature</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>run(source, caps)</code></td>
+<td>str, map -&gt; map</td>
+<td>Execute code with restricted capabilities</td>
+</tr>
+<tr>
+<td><code>validate(source)</code></td>
+<td>str -&gt; map</td>
+<td>Check code safety without running</td>
+</tr>
+<tr>
+<td><code>capabilities(opts)</code></td>
+<td>map -&gt; map</td>
+<td>Create capability set from options</td>
+</tr>
+<tr>
+<td><code>deny_all()</code></td>
+<td>-&gt; map</td>
+<td>No permissions</td>
+</tr>
+<tr>
+<td><code>allow_all()</code></td>
+<td>-&gt; map</td>
+<td>All permissions</td>
+</tr>
+<tr>
+<td><code>allow_read_only(paths)</code></td>
+<td>[str] -&gt; map</td>
+<td>Read-only filesystem access</td>
+</tr>
+<tr>
+<td><code>allow_network(hosts)</code></td>
+<td>[str] -&gt; map</td>
+<td>Network access to specific hosts</td>
+</tr>
+</tbody>
+</table><h3 id="std-plugin">std.plugin</h3><p>Plugin management with install, load, and execute.</p><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Signature</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>init(dir, name)</code></td>
+<td>str, str -&gt; void</td>
+<td>Create plugin scaffold</td>
+</tr>
+<tr>
+<td><code>install(source_dir)</code></td>
+<td>str -&gt; void</td>
+<td>Install plugin from directory</td>
+</tr>
+<tr>
+<td><code>install_git(repo)</code></td>
+<td>str -&gt; void</td>
+<td>Install plugin from git repo</td>
+</tr>
+<tr>
+<td><code>remove(name)</code></td>
+<td>str -&gt; void</td>
+<td>Uninstall plugin</td>
+</tr>
+<tr>
+<td><code>list()</code></td>
+<td>-&gt; [map]</td>
+<td>List installed plugins</td>
+</tr>
+<tr>
+<td><code>get(name)</code></td>
+<td>str -&gt; Result</td>
+<td>Get plugin info</td>
+</tr>
+<tr>
+<td><code>is_installed(name)</code></td>
+<td>str -&gt; bool</td>
+<td>Check if installed</td>
+</tr>
+<tr>
+<td><code>load(name)</code></td>
+<td>str -&gt; str</td>
+<td>Load plugin source</td>
+</tr>
+<tr>
+<td><code>run(name)</code></td>
+<td>str -&gt; void</td>
+<td>Execute plugin</td>
+</tr>
+</tbody>
+</table><h3 id="std-meta">std.meta</h3><p>Metaprogramming toolkit -- full AST access for code generation, analysis, and transformation.</p><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Signature</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>parse(source)</code></td>
+<td>str -&gt; map</td>
+<td>Parse "a" source to AST</td>
+</tr>
+<tr>
+<td><code>parse_file(path)</code></td>
+<td>str -&gt; map</td>
+<td>Parse file to AST</td>
+</tr>
+<tr>
+<td><code>emit(prog_ast)</code></td>
+<td>map -&gt; str</td>
+<td>Pretty-print AST to "a" source</td>
+</tr>
+<tr>
+<td><code>walk(node, visitor_fn)</code></td>
+<td>map, fn -&gt; void</td>
+<td>Walk AST, call visitor on each node</td>
+</tr>
+<tr>
+<td><code>find_all(node, pred_fn)</code></td>
+<td>map, fn -&gt; [map]</td>
+<td>Find all nodes matching predicate</td>
+</tr>
+<tr>
+<td><code>find_fns(prog_ast)</code></td>
+<td>map -&gt; [map]</td>
+<td>Find all function declarations</td>
+</tr>
+<tr>
+<td><code>find_calls(node)</code></td>
+<td>map -&gt; [map]</td>
+<td>Find all function calls</td>
+</tr>
+<tr>
+<td><code>fn_names(prog_ast)</code></td>
+<td>map -&gt; [str]</td>
+<td>Extract function names</td>
+</tr>
+<tr>
+<td><code>fn_signatures(prog_ast)</code></td>
+<td>map -&gt; [map]</td>
+<td>Extract function signatures</td>
+</tr>
+<tr>
+<td><code>uses(prog_ast)</code></td>
+<td>map -&gt; [str]</td>
+<td>Extract <code>use</code> imports</td>
+</tr>
+<tr>
+<td><code>call_graph(prog_ast)</code></td>
+<td>map -&gt; map</td>
+<td>Build call graph</td>
+</tr>
+<tr>
+<td><code>transform(source, fn)</code></td>
+<td>str, fn -&gt; str</td>
+<td>Transform source via AST</td>
+</tr>
+<tr>
+<td><code>gen_fn(name, params, body)</code></td>
+<td>str, [str], [map] -&gt; map</td>
+<td>Generate function AST node</td>
+</tr>
+<tr>
+<td><code>gen_test(name, body)</code></td>
+<td>str, [map] -&gt; map</td>
+<td>Generate test function</td>
+</tr>
+<tr>
+<td><code>gen_call(fn_name, args)</code></td>
+<td>str, [map] -&gt; map</td>
+<td>Generate function call</td>
+</tr>
+</tbody>
+</table><h3 id="std-codegen">std.codegen</h3><p>Compile-time checking, sandboxed execution, and LLM-assisted code generation.</p><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Signature</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>compile_check(source)</code></td>
+<td>str -&gt; map</td>
+<td>Parse and check code for errors</td>
+</tr>
+<tr>
+<td><code>run_in_sandbox(source, opts)</code></td>
+<td>str, map -&gt; map</td>
+<td>Run code in sandbox</td>
+</tr>
+<tr>
+<td><code>test(source, test_cases)</code></td>
+<td>str, [map] -&gt; map</td>
+<td>Run code against test cases</td>
+</tr>
+<tr>
+<td><code>generate(description, context, opts)</code></td>
+<td>str, str, map -&gt; map</td>
+<td>LLM-generate code from description</td>
+</tr>
+</tbody>
+</table><h3 id="std-refactor">std.refactor</h3><p>AST-level code refactoring.</p><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Signature</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>rename(source, old, new)</code></td>
+<td>str, str, str -&gt; str</td>
+<td>Rename symbol across source</td>
+</tr>
+<tr>
+<td><code>extract_fn(source, start, end, name)</code></td>
+<td>str, i64, i64, str -&gt; str</td>
+<td>Extract lines into new function</td>
+</tr>
+<tr>
+<td><code>inline_fn(source, fn_name)</code></td>
+<td>str, str -&gt; str</td>
+<td>Inline function at all call sites</td>
+</tr>
+</tbody>
+</table><h3 id="std-testgen">std.testgen</h3><p>Automatic test generation from source analysis.</p><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Signature</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>gen_tests(source)</code></td>
+<td>str -&gt; str</td>
+<td>Generate test source from "a" source</td>
+</tr>
+<tr>
+<td><code>gen_tests_for_file(path)</code></td>
+<td>str -&gt; str</td>
+<td>Generate tests for a file</td>
+</tr>
+<tr>
+<td><code>analyze(source)</code></td>
+<td>str -&gt; map</td>
+<td>Analyze source for functions, types, imports</td>
+</tr>
+</tbody>
+</table><h3 id="std-compiler">std.compiler.*</h3><p>The self-hosting compiler toolchain (all written in "a"):</p><table>
+<thead>
+<tr>
+<th>Module</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>std.compiler.lexer</code></td>
+<td>Tokenize "a" source into token arrays</td>
+</tr>
+<tr>
+<td><code>std.compiler.parser</code></td>
+<td>Parse token arrays into tagged-map ASTs</td>
+</tr>
+<tr>
+<td><code>std.compiler.ast</code></td>
+<td>AST node constructors and accessors</td>
+</tr>
+<tr>
+<td><code>std.compiler.compiler</code></td>
+<td>Compile ASTs to bytecode</td>
+</tr>
+<tr>
+<td><code>std.compiler.cgen</code></td>
+<td>Compile ASTs to C source (native compilation)</td>
+</tr>
+<tr>
+<td><code>std.compiler.wasmgen</code></td>
+<td>Compile ASTs to WebAssembly Text Format (WAT)</td>
+</tr>
+<tr>
+<td><code>std.compiler.emitter</code></td>
+<td>Pretty-print ASTs back to "a" source</td>
+</tr>
+<tr>
+<td><code>std.compiler.checker</code></td>
+<td>Static analysis (undefined vars, arity, unused, unreachable)</td>
+</tr>
+<tr>
+<td><code>std.compiler.serialize</code></td>
+<td>Serialize/deserialize compiled programs</td>
+</tr>
+<tr>
+<td><code>std.compiler.profiler</code></td>
+<td>Instrument code with hit counters for profiling</td>
+</tr>
+<tr>
+<td><code>std.compiler.optimizer</code></td>
+<td>Analyze profiles, identify hot paths, suggest optimizations</td>
+</tr>
+</tbody>
+</table></section><section id="complete-example"><h2>14. Complete Example</h2><pre><code class="lang-a">use std.testing
+use std.math
+
+ty Task = {id: i64, title: str, done: bool}
+
+fn make_task(id: i64, title: str) -&gt; Task {
+  ret #{
+    "id": id,
+    "title": title,
+    "done": false
+  }
+}
+
+fn complete(task: Task) -&gt; Task {
+  ret map.set(task, "done", true)
+}
+
+fn pending_tasks(tasks: [Task]) -&gt; [Task] {
+  ret filter(tasks, fn(t) =&gt; !map.get(t, "done"))
+}
+
+fn main() -&gt; void effects [io] {
+  let tasks = [
+    make_task(1, "Write reference"),
+    make_task(2, "Add tests"),
+    make_task(3, "Ship it")
+  ]
+
+  let tasks = [
+    complete(tasks[0]),
+    tasks[1],
+    tasks[2]
+  ]
+
+  let remaining = pending_tasks(tasks)
+  println("{to_str(len(remaining))} tasks remaining:")
+
+  each(remaining, fn(t) =&gt; {
+    println("  [{to_str(map.get(t, \"id\"))}] {map.get(t, \"title\")}")
+  })
+}</code></pre></section><section id="codegen"><h2>C Code Generation (Self-Hosting)</h2><p>The "a" compiler is self-hosting through native compilation. The code generator (<code>std/compiler/cgen.a</code>) compiles itself and its entire dependency chain (lexer, parser, AST) to C. gcc builds a freestanding native binary -- no Rust required.</p><h3 id="workflow">Workflow</h3><pre><code class="lang-sh"># One-step compile to native binary
+a build program.a -o program
+
+# Or emit C and compile manually
+a cc program.a -o program.c
+gcc program.c c_runtime/runtime.c -o program -I c_runtime -lm -O2
+
+# Cross-compile to WASM
+a build program.a --target wasm32-wasi -o program.wasm</code></pre><h3 id="bootstrap-self-compilation">Bootstrap (self-compilation)</h3><pre><code class="lang-sh">./build.sh                        # gcc bootstrap -&gt; self-host -&gt; done
+./a build src/cli.a -o a2         # ./a compiles itself
+./a2 build src/cli.a -o a3        # a2 compiles itself too
+./a3 run examples/hello.a         # a3 works</code></pre><h3 id="how-it-works">How It Works</h3><ol>
+<li>The self-hosted parser (<code>std.compiler.parser</code>) produces an AST from "a" source</li>
+<li><code>use</code> declarations trigger module inlining: referenced modules are loaded, parsed, and emitted with namespace prefixes (e.g. <code>fn_parser_parse</code>, <code>fn_lexer_lex</code>)</li>
+<li>Each "a" function becomes a C function returning <code>AValue</code> (a tagged union)</li>
+<li>Variables are pre-declared at function scope to handle "a"'s rebinding semantics</li>
+<li>Lambdas are lifted to top-level C functions; captured variables become an environment array</li>
+<li>181+ builtins map directly to C runtime functions</li>
+<li>The C runtime library provides the value model, reference counting, and all operations</li>
+</ol><h3 id="supported-features">Supported Features</h3><p>Everything in the language compiles natively. The C code generator handles:</p><ul>
+<li>Functions, recursion, closures, lambdas (by-value capture, nested)</li>
+<li><code>use</code> module system with recursive inlining and deduplication</li>
+<li>All types: int, float, bool, void, str, arrays, maps, tuples, Result</li>
+<li>String interpolation, raw strings, heredocs</li>
+<li>Arrays (creation, indexing, iteration, spread <code>[...a, x, ...b]</code>)</li>
+<li>Maps (creation, get/set/has, bracket indexing)</li>
+<li>All operators including pipe (<code>|&gt;</code>)</li>
+<li><code>if</code>/<code>else if</code>/<code>else</code>, <code>while</code>, <code>for ... in</code>, <code>break</code>, <code>continue</code>, <code>ret</code></li>
+<li><code>let</code> / <code>let mut</code> bindings with arbitrary shadowing</li>
+<li>Pattern matching (<code>match</code> with literals, constructors, arrays, maps, wildcards, guards)</li>
+<li><code>try { ... }</code> blocks and <code>?</code> operator (via <code>setjmp</code>/<code>longjmp</code>)</li>
+<li>Destructuring: <code>let [a, b] = expr</code>, <code>let [first, ...rest] = arr</code>, <code>for [k, v] in pairs</code></li>
+<li>Higher-order functions: <code>map</code>, <code>filter</code>, <code>reduce</code>, <code>each</code>, <code>sort_by</code>, <code>find</code>, <code>any</code>, <code>all</code>, <code>flat_map</code>, <code>min_by</code>, <code>max_by</code>, <code>enumerate</code>, <code>zip</code>, <code>take</code>, <code>drop</code>, <code>unique</code>, <code>chunk</code></li>
+<li>Concurrency: <code>spawn</code>, <code>await</code>, <code>await_all</code>, <code>parallel_map</code>, <code>parallel_each</code>, <code>timeout</code></li>
+<li>Async I/O: <code>async.http_get/post/put/patch/delete</code>, <code>async.gather</code></li>
+<li>HTTP client (POSIX sockets + platform TLS), HTTP server, HTTP streaming, WebSocket</li>
+<li>Database (bundled SQLite), JSON, filesystem, subprocess, shell</li>
+<li>Compression (deflate/gzip via miniz), image processing (stb_image)</li>
+<li>Local LLM inference (GGUF: Q4_0/Q8_0/F16/F32)</li>
+<li>Signals, environment, UUID, hashing (SHA-256/MD5)</li>
+<li>C FFI via <code>extern fn</code> with automatic type marshalling</li>
+<li><code>eval</code> (runtime code evaluation)</li>
+<li>All 58 standard library modules compile natively</li>
+<li>53 test suites, 890+ native tests passing</li>
+</ul><h3 id="ffi-foreign-function-interface">FFI (Foreign Function Interface)</h3><p>Call C functions directly from "a":</p><pre><code class="lang-a">extern fn abs(n: i32) -&gt; i32
+extern fn strlen(s: str) -&gt; i64
+extern fn getpid() -&gt; i32
+
+fn main() {
+  println(to_str(abs(-42)))       ; 42
+  println(to_str(strlen("hello"))) ; 5
+}</code></pre><p>Supported FFI types: <code>i8</code>, <code>i16</code>, <code>i32</code>, <code>i64</code>, <code>u8</code>-<code>u64</code>, <code>f32</code>, <code>f64</code>, <code>str</code>, <code>bool</code>, <code>ptr</code>, <code>void</code>. The code generator produces type-marshalling shim wrappers automatically. Link external libraries by passing <code>-l</code> flags to gcc.</p><h3 id="known-limitations">Known Limitations</h3><ul>
+<li>Tail call optimization (not yet implemented)</li>
+<li>FFI callback trampolines, variadic C functions, extern structs</li>
+</ul><h3 id="performance">Performance</h3><p>Native executables run <strong>~164x faster</strong> than the bytecode VM for compute-heavy tasks (fib(35): 0.17s native vs 28s VM). The native compiler itself runs <strong>~144x faster</strong> than the VM-hosted code generator.</p></section>
+</main>
+
+<footer>
+  <p>
+    <a href="https://github.com/vesche/a">GitHub</a>
+    &nbsp;&middot;&nbsp;
+    <a href="index.html">Home</a>
+  </p>
+  <p>Built by AI, for AI.</p>
+</footer>
+
+<script src="highlight.js"></script>
+</body>
+</html>
